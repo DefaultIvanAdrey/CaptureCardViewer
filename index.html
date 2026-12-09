@@ -4,10 +4,20 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
+<meta name="description" content="Full-screen 16:9 viewer for USB capture cards. Works offline." />
+<meta name="theme-color" content="#09090b" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Capture Viewer" />
 <title>Capture Viewer</title>
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+<link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png" />
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 <style>
 /* ============================================================
-   shadcn/ui design tokens (neutral / zinc) — light & dark
+   shadcn/ui design tokens (zinc) — light & dark
    ============================================================ */
 :root {
   --background: 0 0% 100%;
@@ -66,8 +76,8 @@ body {
   overflow: hidden;
 }
 button, input, select { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
 svg.icon { width: 16px; height: 16px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 
 /* ---------- Button ---------- */
 .btn {
@@ -86,15 +96,11 @@ svg.icon { width: 16px; height: 16px; flex-shrink: 0; fill: none; stroke: curren
 .btn-destructive:hover { background: hsl(var(--destructive) / .9); }
 .btn-outline { border-width: 1px; background: hsl(var(--background)); box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
 .btn-outline:hover { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
-.btn-secondary { background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); }
-.btn-secondary:hover { background: hsl(var(--secondary) / .8); }
 .btn-ghost:hover, .btn-ghost[aria-pressed="true"] { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
 .btn-sm { height: 32px; padding: 0 12px; font-size: 13px; }
-.btn-lg { height: 40px; padding: 0 32px; }
 .btn-icon { width: 36px; height: 36px; padding: 0; }
-.btn-block { width: 100%; }
 
-/* ---------- Tooltip (CSS) ---------- */
+/* ---------- Tooltip ---------- */
 [data-tip]::after {
   content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%;
   transform: translateX(-50%) translateY(4px); pointer-events: none; opacity: 0;
@@ -102,20 +108,26 @@ svg.icon { width: 16px; height: 16px; flex-shrink: 0; fill: none; stroke: curren
   font-size: 12px; font-weight: 400; padding: 6px 12px; border-radius: calc(var(--radius) - 2px);
   white-space: nowrap; transition: opacity .12s, transform .12s; z-index: 60;
 }
-[data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+@media (hover: hover) {
+  [data-tip]:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+[data-tip]:focus-visible::after { opacity: 1; transform: translateX(-50%) translateY(0); }
 .tip-below[data-tip]::after { bottom: auto; top: calc(100% + 8px); }
+.tip-below-end[data-tip]::after { bottom: auto; top: calc(100% + 8px); left: auto; right: 0; transform: translateY(-4px); }
+@media (hover: hover) { .tip-below-end[data-tip]:hover::after { transform: none; } }
+.tip-below-end[data-tip]:focus-visible::after { transform: none; }
 
 /* ---------- Card ---------- */
 .card { background: hsl(var(--card)); color: hsl(var(--card-foreground)); border-width: 1px; border-radius: calc(var(--radius) + 4px); box-shadow: 0 1px 3px rgb(0 0 0 / .1); }
 .card-header { padding: 24px 24px 0; display: flex; flex-direction: column; gap: 6px; }
-.card-title { font-size: 20px; font-weight: 600; letter-spacing: -.01em; line-height: 1; margin: 0; }
+.card-title { font-size: 20px; font-weight: 600; letter-spacing: -.01em; line-height: 1.2; margin: 0; }
 .card-desc { font-size: 14px; color: hsl(var(--muted-foreground)); margin: 0; }
 .card-content { padding: 24px; display: grid; gap: 16px; }
 .card-footer { padding: 0 24px 24px; display: flex; gap: 8px; }
 
 /* ---------- Form ---------- */
-.field { display: grid; gap: 8px; }
-.label { font-size: 14px; font-weight: 500; line-height: 1; }
+.field { display: grid; gap: 8px; min-width: 0; }
+.label { font-size: 14px; font-weight: 500; line-height: 1.2; }
 .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .select-wrap { position: relative; }
 .select {
@@ -159,10 +171,11 @@ svg.icon { width: 16px; height: 16px; flex-shrink: 0; fill: none; stroke: curren
 
 /* Badge & Kbd */
 .badge { display: inline-flex; align-items: center; gap: 6px; border-radius: calc(var(--radius) - 2px); border-width: 1px; padding: 2px 8px; font-size: 12px; font-weight: 600; line-height: 1.4; }
-.badge-secondary { background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); border-color: transparent; }
-.badge-outline { color: hsl(var(--foreground)); }
+.badge-outline { color: hsl(var(--muted-foreground)); font-weight: 500; }
 .dot { width: 8px; height: 8px; border-radius: 999px; background: hsl(var(--live)); animation: pulse 1.6s ease-in-out infinite; }
 .dot.paused { background: hsl(var(--muted-foreground)); animation: none; }
+.dot.ok { background: hsl(var(--success)); animation: none; width: 6px; height: 6px; }
+.dot.off { background: hsl(38 92% 50%); animation: none; width: 6px; height: 6px; }
 @keyframes pulse { 50% { opacity: .35; } }
 kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 4px; border-width: 1px; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); font: 500 11px ui-monospace, SFMono-Regular, Menlo, monospace; }
 
@@ -178,15 +191,18 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
    Layout
    ============================================================ */
 #app { position: fixed; inset: 0; }
-.topbar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; z-index: 20; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; }
-.brand-mark { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
-.topbar .actions { display: flex; gap: 4px; }
+.topbar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); z-index: 20; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; min-width: 0; }
+.brand-mark { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); flex-shrink: 0; }
+.topbar .actions { display: flex; gap: 4px; align-items: center; }
+#netBadge { margin-right: 4px; }
+@media (max-width: 420px) { #netBadge .nb-text, #btnInstall .ib-text { display: none; } #btnInstall { width: 32px; padding: 0; } }
 
 /* Setup screen */
 #setup { position: absolute; inset: 0; display: grid; place-items: center; padding: 72px 16px 24px; overflow-y: auto;
   background-image: radial-gradient(hsl(var(--border)) 1px, transparent 1px); background-size: 22px 22px; }
-#setup .card { width: 100%; max-width: 460px; }
+#setup > div { width: 100%; max-width: 460px; }
 .shortcut-strip { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 14px; font-size: 12px; color: hsl(var(--muted-foreground)); }
 .shortcut-strip span { display: inline-flex; align-items: center; gap: 6px; }
 
@@ -196,11 +212,11 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 #app.live #setup, #app.live .topbar { display: none; }
 #video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
 #viewer.idle { cursor: none; }
-.overlay-top { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; transition: opacity .25s; }
+.overlay-top { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; transition: opacity .25s; }
 .overlay-top > * { pointer-events: auto; }
 .glass { background: hsl(var(--popover) / .82); color: hsl(var(--popover-foreground)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-width: 1px; }
 .toolbar {
-  position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%);
+  position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%);
   display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: calc(var(--radius) + 4px);
   box-shadow: 0 10px 30px rgb(0 0 0 / .35); transition: opacity .25s, transform .25s; max-width: calc(100% - 24px);
 }
@@ -217,21 +233,22 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 .overlay-bg { position: fixed; inset: 0; background: rgb(0 0 0 / .8); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s; }
 .overlay-bg.open { opacity: 1; pointer-events: auto; }
 .sheet { position: fixed; top: 0; right: 0; bottom: 0; width: min(400px, 100%); z-index: 50; background: hsl(var(--background)); color: hsl(var(--foreground));
-  border-left-width: 1px; box-shadow: -10px 0 30px rgb(0 0 0 / .3); transform: translateX(100%); transition: transform .3s cubic-bezier(.32,.72,0,1);
+  border-left-width: 1px; box-shadow: -10px 0 30px rgb(0 0 0 / .3); transform: translateX(100%); transition: transform .3s cubic-bezier(.32,.72,0,1), visibility .3s;
   display: flex; flex-direction: column; visibility: hidden; }
 .sheet.open { transform: translateX(0); visibility: visible; }
 .sheet-header { padding: 24px 24px 16px; display: grid; gap: 6px; }
 .sheet-title { font-size: 18px; font-weight: 600; margin: 0; }
 .sheet-body { padding: 0 24px 24px; overflow-y: auto; display: grid; gap: 20px; align-content: start; flex: 1; }
-.sheet-close, .dialog-close { position: absolute; top: 14px; right: 14px; width: 28px; height: 28px; opacity: .7; }
+.sheet-close, .dialog-close { position: absolute !important; top: 14px; right: 14px; width: 28px; height: 28px; opacity: .7; }
 .sheet-close:hover, .dialog-close:hover { opacity: 1; }
 .section-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: hsl(var(--muted-foreground)); margin: 0; }
-.stats { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 13px; }
+.stats { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 13px; margin: -12px 0 0; }
 .stats dt { color: hsl(var(--muted-foreground)); } .stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- Dialog ---------- */
-.dialog { position: fixed; left: 50%; top: 50%; z-index: 50; width: min(440px, calc(100% - 32px)); transform: translate(-50%, -48%) scale(.96); opacity: 0; pointer-events: none; visibility: hidden;
-  background: hsl(var(--background)); color: hsl(var(--foreground)); border-width: 1px; border-radius: calc(var(--radius) + 4px); padding: 24px; box-shadow: 0 20px 50px rgb(0 0 0 / .4); transition: opacity .15s, transform .15s; }
+.dialog { position: fixed; left: 50%; top: 50%; z-index: 50; width: min(440px, calc(100% - 32px)); max-height: calc(100% - 32px); overflow-y: auto;
+  transform: translate(-50%, -48%) scale(.96); opacity: 0; pointer-events: none; visibility: hidden;
+  background: hsl(var(--background)); color: hsl(var(--foreground)); border-width: 1px; border-radius: calc(var(--radius) + 4px); padding: 24px; box-shadow: 0 20px 50px rgb(0 0 0 / .4); transition: opacity .15s, transform .15s, visibility .15s; }
 .dialog.open { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; visibility: visible; }
 .kbd-list { display: grid; gap: 2px; margin-top: 16px; }
 .kbd-list div { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom-width: 1px; font-size: 14px; }
@@ -239,13 +256,14 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 .kbd-list span:last-child { display: inline-flex; gap: 4px; }
 
 /* ---------- Toast (Sonner-like) ---------- */
-#toaster { position: fixed; right: 16px; bottom: 16px; z-index: 70; display: flex; flex-direction: column; gap: 8px; width: min(356px, calc(100% - 32px)); pointer-events: none; }
-.toast { pointer-events: auto; display: grid; grid-template-columns: 16px 1fr; gap: 2px 10px; align-items: start; padding: 14px 16px; border-radius: var(--radius); border-width: 1px;
+#toaster { position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 70; display: flex; flex-direction: column; gap: 8px; width: min(356px, calc(100% - 32px)); pointer-events: none; }
+.toast { pointer-events: auto; display: grid; grid-template-columns: 16px 1fr auto; gap: 2px 10px; align-items: start; padding: 14px 16px; border-radius: var(--radius); border-width: 1px;
   background: hsl(var(--popover)); color: hsl(var(--popover-foreground)); box-shadow: 0 6px 20px rgb(0 0 0 / .2); font-size: 13px; animation: toast-in .25s ease-out; }
 .toast.out { animation: toast-out .2s ease-in forwards; }
-.toast svg { margin-top: 2px; }
-.toast .t-title { font-weight: 600; } .toast .t-desc { grid-column: 2; color: hsl(var(--muted-foreground)); }
-.toast.error svg { color: hsl(0 84% 60%); } .toast.success svg { color: hsl(var(--success)); }
+.toast > svg { margin-top: 2px; }
+.toast .t-title { font-weight: 600; grid-column: 2; } .toast .t-desc { grid-column: 2; color: hsl(var(--muted-foreground)); }
+.toast .t-action { grid-column: 3; grid-row: 1 / span 2; align-self: center; height: 28px; padding: 0 10px; font-size: 12px; }
+.toast.error > svg { color: hsl(0 84% 60%); } .toast.success > svg { color: hsl(var(--success)); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
 @keyframes toast-out { to { opacity: 0; transform: translateX(24px); } }
 
@@ -269,6 +287,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
   <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
@@ -279,10 +298,12 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 <div id="app">
   <!-- Top bar (setup screen) -->
   <header class="topbar">
-    <div class="brand"><div class="brand-mark"><svg class="icon"><use href="#i-monitor"/></svg></div>Capture Viewer</div>
+    <div class="brand"><div class="brand-mark"><svg class="icon"><use href="#i-monitor"/></svg></div><span>Capture Viewer</span></div>
     <div class="actions">
+      <span class="badge badge-outline" id="netBadge" hidden><span class="dot ok" id="netDot"></span><span class="nb-text" id="netText">Offline ready</span></span>
+      <button type="button" class="btn btn-outline btn-sm" id="btnInstall" hidden><svg class="icon"><use href="#i-download"/></svg><span class="ib-text">Install</span></button>
       <button type="button" class="btn btn-ghost btn-icon tip-below" id="btnShortcuts" data-tip="Shortcuts (?)" aria-label="Keyboard shortcuts"><svg class="icon"><use href="#i-keyboard"/></svg></button>
-      <button type="button" class="btn btn-ghost btn-icon tip-below" id="btnTheme" data-tip="Toggle theme" aria-label="Toggle theme"><svg class="icon"><use href="#i-sun"/></svg></button>
+      <button type="button" class="btn btn-ghost btn-icon tip-below-end" id="btnTheme" data-tip="Toggle theme" aria-label="Toggle theme"><svg class="icon"><use href="#i-sun"/></svg></button>
     </div>
   </header>
 
@@ -298,20 +319,20 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
           <div id="supportAlert" class="alert alert-destructive" hidden>
             <svg class="icon"><use href="#i-alert"/></svg>
             <div class="alert-title">Camera access unavailable</div>
-            <div class="alert-desc">This browser doesn't expose <code>mediaDevices</code>. Open the file in a modern Chromium, Firefox or Safari browser.</div>
+            <div class="alert-desc" id="supportDesc">This browser doesn't expose camera access. Use a modern Chromium, Firefox or Safari browser over HTTPS or localhost.</div>
           </div>
 
           <div class="field">
             <label class="label" for="videoSel">Video source</label>
             <div class="select-wrap">
-              <select class="select" id="videoSel" data-kind="videoinput"></select>
+              <select class="select" id="videoSel"></select>
               <svg class="icon"><use href="#i-chev"/></svg>
             </div>
           </div>
           <div class="field">
             <label class="label" for="audioSel">Audio source</label>
             <div class="select-wrap">
-              <select class="select" id="audioSel" data-kind="audioinput"></select>
+              <select class="select" id="audioSel"></select>
               <svg class="icon"><use href="#i-chev"/></svg>
             </div>
           </div>
@@ -370,7 +391,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
     <div class="paused-banner"><span class="badge glass"><svg class="icon"><use href="#i-pause"/></svg>Paused — press Space to resume</span></div>
 
     <div class="overlay-top">
-      <span class="badge glass" id="liveBadge"><span class="dot" id="liveDot"></span><span id="liveText">LIVE</span><span id="resText" style="font-weight:500;color:hsl(var(--muted-foreground))"></span></span>
+      <span class="badge glass"><span class="dot" id="liveDot"></span><span id="liveText">LIVE</span><span id="resText" style="font-weight:500;color:hsl(var(--muted-foreground))"></span></span>
     </div>
 
     <div class="toolbar glass" id="toolbar" role="toolbar" aria-label="Viewer controls">
@@ -378,7 +399,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
       <button type="button" class="btn btn-ghost btn-icon" id="btnMute" data-tip="Mute (M)" aria-label="Mute"><svg class="icon"><use href="#i-vol"/></svg></button>
       <div class="vol"><input type="range" class="slider" id="volSlider" min="0" max="100" value="100" aria-label="Volume" /></div>
       <div class="vsep hide-sm"></div>
-      <div class="toggle-group hide-sm" role="group" aria-label="Video fit" id="fitGroupBar">
+      <div class="toggle-group hide-sm" role="group" aria-label="Video fit">
         <button type="button" class="btn" data-fit="contain" aria-pressed="true">Fit</button>
         <button type="button" class="btn" data-fit="cover" aria-pressed="false">Fill</button>
         <button type="button" class="btn" data-fit="fill" aria-pressed="false">Stretch</button>
@@ -388,7 +409,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
       <button type="button" class="btn btn-ghost btn-icon" id="btnSettings" data-tip="Settings (,)" aria-label="Settings"><svg class="icon"><use href="#i-settings"/></svg></button>
       <button type="button" class="btn btn-ghost btn-icon" id="btnFull" data-tip="Fullscreen (F)" aria-label="Fullscreen"><svg class="icon"><use href="#i-max"/></svg></button>
       <div class="vsep"></div>
-      <button type="button" class="btn btn-destructive btn-sm" id="btnStop" data-tip="Stop (Esc)"><svg class="icon"><use href="#i-stop"/></svg><span class="hide-sm">Stop</span></button>
+      <button type="button" class="btn btn-destructive btn-sm" id="btnStop" data-tip="Stop (Esc)" aria-label="Stop"><svg class="icon"><use href="#i-stop"/></svg><span class="hide-sm">Stop</span></button>
     </div>
   </section>
 </div>
@@ -405,11 +426,11 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
     <p class="section-title">Source</p>
     <div class="field" style="margin-top:-12px">
       <label class="label" for="videoSel2">Video</label>
-      <div class="select-wrap"><select class="select" id="videoSel2" data-kind="videoinput"></select><svg class="icon"><use href="#i-chev"/></svg></div>
+      <div class="select-wrap"><select class="select" id="videoSel2"></select><svg class="icon"><use href="#i-chev"/></svg></div>
     </div>
     <div class="field">
       <label class="label" for="audioSel2">Audio</label>
-      <div class="select-wrap"><select class="select" id="audioSel2" data-kind="audioinput"></select><svg class="icon"><use href="#i-chev"/></svg></div>
+      <div class="select-wrap"><select class="select" id="audioSel2"></select><svg class="icon"><use href="#i-chev"/></svg></div>
     </div>
     <div class="row">
       <div class="field">
@@ -425,7 +446,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
     <p class="section-title">Display</p>
     <div class="field" style="margin-top:-12px">
       <span class="label">Video fit</span>
-      <div class="toggle-group full" role="group" aria-label="Video fit" id="fitGroupSheet">
+      <div class="toggle-group full" role="group" aria-label="Video fit">
         <button type="button" class="btn" data-fit="contain" aria-pressed="true">Fit</button>
         <button type="button" class="btn" data-fit="cover" aria-pressed="false">Fill</button>
         <button type="button" class="btn" data-fit="fill" aria-pressed="false">Stretch</button>
@@ -449,7 +470,10 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
     </div>
     <div class="separator"></div>
     <p class="section-title">Stream info</p>
-    <dl class="stats" id="stats" style="margin-top:-12px"></dl>
+    <dl class="stats" id="stats"></dl>
+    <div class="separator"></div>
+    <p class="section-title">App</p>
+    <dl class="stats" id="appStats"></dl>
   </div>
 </aside>
 
@@ -476,13 +500,14 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 <script>
 (() => {
   'use strict';
+  const APP_VERSION = '1.0.0';
   const $ = (id) => document.getElementById(id);
   const md = navigator.mediaDevices;
 
   /* ---------------- State & persistence ---------------- */
   const KEY = 'capture-viewer:v1';
   const defaults = { video: '', audio: '', res: 'auto', fps: '60', audioOn: true, volume: 100, muted: false, fit: 'contain', theme: 'dark', autoHide: true, wake: true };
-  let prefs = { ...defaults };
+  const prefs = { ...defaults };
   try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (_) {} };
 
@@ -490,7 +515,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
   const app = $('app'), viewer = $('viewer'), video = $('video');
 
   /* ---------------- Toasts ---------------- */
-  function toast(title, desc = '', type = 'info') {
+  function toast(title, desc = '', type = 'info', action = null, duration = 3800) {
     const el = document.createElement('div');
     el.className = 'toast ' + type;
     el.setAttribute('role', type === 'error' ? 'alert' : 'status');
@@ -498,21 +523,30 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
     el.innerHTML = `<svg class="icon"><use href="#${icon}"/></svg><div class="t-title"></div>${desc ? '<div class="t-desc"></div>' : ''}`;
     el.querySelector('.t-title').textContent = title;
     if (desc) el.querySelector('.t-desc').textContent = desc;
+    const dismiss = () => { el.classList.add('out'); setTimeout(() => el.remove(), 220); };
+    if (action) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn btn-default t-action'; b.textContent = action.label;
+      b.addEventListener('click', () => { dismiss(); action.onClick(); });
+      el.appendChild(b);
+    }
     const box = $('toaster');
     box.appendChild(el);
     while (box.children.length > 3) box.firstChild.remove();
-    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 220); }, 3800);
+    if (duration > 0) setTimeout(dismiss, duration);
   }
 
   /* ---------------- Theme ---------------- */
   const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
   function applyTheme() {
     const t = prefs.theme === 'system' ? (mq.matches ? 'dark' : 'light') : prefs.theme;
     document.documentElement.dataset.theme = t;
+    metaTheme.setAttribute('content', t === 'dark' ? '#09090b' : '#ffffff');
     $('btnTheme').querySelector('use').setAttribute('href', t === 'dark' ? '#i-sun' : '#i-moon');
     $('themeGroup').querySelectorAll('[data-theme-val]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeVal === prefs.theme)));
   }
-  mq.addEventListener?.('change', () => prefs.theme === 'system' && applyTheme());
+  if (mq.addEventListener) mq.addEventListener('change', () => { if (prefs.theme === 'system') applyTheme(); });
   $('btnTheme').addEventListener('click', () => {
     prefs.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     save(); applyTheme();
@@ -535,16 +569,16 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
   }
 
   async function listDevices() {
-    if (!md?.enumerateDevices) return;
+    if (!md || !md.enumerateDevices) return false;
     let devices = [];
-    try { devices = await md.enumerateDevices(); } catch (_) { return; }
-    const fill = (kind, key, noneLabel) => {
-      const list = devices.filter(d => d.kind === kind);
+    try { devices = await md.enumerateDevices(); } catch (_) { return false; }
+    const fill = (kind, key) => {
+      const list = devices.filter(d => d.kind === kind && d.deviceId);
       pairs[key].forEach(id => {
         const s = $(id);
         s.innerHTML = '';
-        if (key === 'audio') s.add(new Option(noneLabel, 'none'));
-        if (!list.length) { s.add(new Option(key === 'video' ? 'No video devices found' : 'Default microphone', '')); }
+        if (key === 'audio') s.add(new Option('None (video only)', 'none'));
+        if (!list.length) s.add(new Option(key === 'video' ? 'Default camera' : 'Default microphone', ''));
         list.forEach((d, i) => {
           const label = d.label || `${kind === 'videoinput' ? 'Camera' : 'Microphone'} ${i + 1} (grant access to see name)`;
           s.add(new Option(label, d.deviceId));
@@ -554,15 +588,14 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
       let pick = prefs[key];
       const ids = list.map(d => d.deviceId);
       if (!(pick === 'none' && key === 'audio') && !ids.includes(pick)) {
-        const guess = list.find(d => /capture|usb video|hdmi|elgato|avermedia|cam link|uvc|ms2109|macrosilicon/i.test(d.label));
+        const guess = list.find(d => /capture|usb video|hdmi|elgato|avermedia|cam link|uvc|ms2109|ms2130|macrosilicon/i.test(d.label));
         pick = guess ? guess.deviceId : (ids[0] || '');
       }
       setSelect(key, pick);
     };
     fill('videoinput', 'video');
-    fill('audioinput', 'audio', 'None (video only)');
-    const hasLabels = devices.some(d => d.label);
-    return hasLabels;
+    fill('audioinput', 'audio');
+    return devices.some(d => d.label);
   }
 
   Object.entries(pairs).forEach(([key, ids]) => ids.forEach(id => {
@@ -579,7 +612,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
     el.setAttribute('aria-checked', String(!!prefs[key]));
     el.addEventListener('click', () => {
       prefs[key] = !prefs[key]; el.setAttribute('aria-checked', String(prefs[key])); save();
-      onChange && onChange(prefs[key]);
+      if (onChange) onChange(prefs[key]);
     });
   }
   bindSwitch('audioSwitch', 'audioOn', () => { if (stream) start(true); });
@@ -608,33 +641,34 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
   }
 
   async function start(restart = false) {
-    if (!md?.getUserMedia) { toast('Not supported', 'This browser cannot access capture devices.', 'error'); return; }
+    if (!md || !md.getUserMedia) { toast('Not supported', 'This browser cannot access capture devices.', 'error'); return; }
     if (starting) return;
     starting = true;
     const btn = $('btnStart'); btn.disabled = true;
     stopTracks();
-    let s = null;
+    let s = null, err = null;
     try {
       s = await md.getUserMedia(buildConstraints(true));
-    } catch (err) {
+    } catch (e) {
+      err = e;
       if (prefs.audioOn && $('audioSel').value !== 'none') {
-        try { s = await md.getUserMedia(buildConstraints(false)); toast('Audio unavailable', 'Started with video only.', 'info'); } catch (err2) { err = err2; }
-      }
-      if (!s) {
-        starting = false; btn.disabled = false;
-        const msg = {
-          NotAllowedError: 'Permission was denied. Allow camera access in the address bar and try again.',
-          NotFoundError: 'No matching device. Check the cable and refresh devices.',
-          NotReadableError: 'The device is busy — close OBS or other apps using it.',
-          OverconstrainedError: 'The device rejected these settings. Try a lower resolution or frame rate.'
-        }[err && err.name] || (err && err.message) || 'Unknown error';
-        toast('Could not start capture', msg, 'error');
-        if (restart) exitViewer();
-        return;
+        try { s = await md.getUserMedia(buildConstraints(false)); toast('Audio unavailable', 'Started with video only.'); } catch (e2) { err = e2; }
       }
     }
+    if (!s) {
+      starting = false; btn.disabled = false;
+      const msg = {
+        NotAllowedError: 'Permission was denied. Allow camera access for this site and try again.',
+        NotFoundError: 'No matching device. Check the cable and refresh devices.',
+        NotReadableError: 'The device is busy — close OBS or other apps using it.',
+        OverconstrainedError: 'The device rejected these settings. Try a lower resolution or frame rate.'
+      }[err && err.name] || (err && err.message) || 'Unknown error';
+      toast('Could not start capture', msg, 'error');
+      if (restart) stop();
+      return;
+    }
     stream = s;
-    stream.getVideoTracks().forEach(t => t.onended = () => { toast('Device disconnected', 'The capture source was unplugged or stopped.', 'error'); stop(); });
+    stream.getVideoTracks().forEach(t => { t.onended = () => { toast('Device disconnected', 'The capture source was unplugged or stopped.', 'error'); stop(); }; });
     video.srcObject = stream;
     applyAudio();
     applyFit();
@@ -643,7 +677,6 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
     try { await video.play(); } catch (_) {}
     updatePauseUI(); updateStats();
     await listDevices();
-    // Store the actual device chosen (useful when Auto-picked)
     const vt = stream.getVideoTracks()[0];
     if (vt) { prefs.video = vt.getSettings().deviceId || prefs.video; setSelect('video', prefs.video); }
     save();
@@ -653,22 +686,18 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
     starting = false; btn.disabled = false;
   }
 
-  function exitViewer() {
-    app.classList.remove('live');
-    closeAll();
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  }
-
   function stop() {
     stopTracks();
     video.srcObject = null;
     releaseWake();
-    exitViewer();
+    app.classList.remove('live');
+    closeAll();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     updateStats();
   }
 
   function describeStream() {
-    const t = stream?.getVideoTracks()[0]; if (!t) return '';
+    const t = stream && stream.getVideoTracks()[0]; if (!t) return '';
     const st = t.getSettings();
     return `${st.width || '?'}×${st.height || '?'}${st.frameRate ? ' · ' + Math.round(st.frameRate) + ' fps' : ''}`;
   }
@@ -709,12 +738,13 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
   $('btnMute').addEventListener('click', toggleMute);
   $('volSlider').addEventListener('input', (e) => {
     const v = parseInt(e.target.value, 10);
-    prefs.volume = Number.isFinite(v) ? v : 100; prefs.muted = false; save(); applyAudio();
+    prefs.volume = Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : 100; prefs.muted = false; save(); applyAudio();
   });
 
   const FITS = ['contain', 'cover', 'fill'];
   const FIT_NAMES = { contain: 'Fit', cover: 'Fill', fill: 'Stretch' };
   function applyFit() {
+    if (!FITS.includes(prefs.fit)) prefs.fit = 'contain';
     video.style.objectFit = prefs.fit;
     document.querySelectorAll('[data-fit]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.fit === prefs.fit)));
   }
@@ -722,8 +752,9 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
   function cycleFit() { prefs.fit = FITS[(FITS.indexOf(prefs.fit) + 1) % FITS.length]; save(); applyFit(); toast('Video fit: ' + FIT_NAMES[prefs.fit]); }
 
   function toggleFullscreen() {
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else (app.requestFullscreen ? app.requestFullscreen() : Promise.reject()).catch(() => toast('Fullscreen unavailable', '', 'error'));
+    if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+    if (!app.requestFullscreen) { toast('Fullscreen unavailable', '', 'error'); return; }
+    app.requestFullscreen().catch(() => toast('Fullscreen unavailable', '', 'error'));
   }
   document.addEventListener('fullscreenchange', () => {
     const fs = !!document.fullscreenElement;
@@ -754,26 +785,27 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
   $('btnShot').addEventListener('click', screenshot);
 
   /* ---------------- Stats ---------------- */
-  function updateStats() {
-    const dl = $('stats');
-    const vt = stream?.getVideoTracks()[0], at = stream?.getAudioTracks()[0];
-    if (!vt) { dl.innerHTML = '<dt>Status</dt><dd>Not streaming</dd>'; $('resText').textContent = ''; return; }
-    const v = vt.getSettings(), a = at ? at.getSettings() : null;
-    const w = video.videoWidth || v.width, h = video.videoHeight || v.height;
-    const rows = [
-      ['Device', vt.label || '—'],
-      ['Resolution', w && h ? `${w}×${h}` : '—'],
-      ['Frame rate', v.frameRate ? Math.round(v.frameRate) + ' fps' : '—'],
-      ['Audio', at ? (at.label || 'On') : 'Off'],
-      ['Sample rate', a?.sampleRate ? (a.sampleRate / 1000) + ' kHz' : '—'],
-      ['Channels', a?.channelCount || '—']
-    ];
+  function fillDl(dl, rows) {
     dl.innerHTML = '';
     rows.forEach(([k, val]) => {
       const dt = document.createElement('dt'); dt.textContent = k;
       const dd = document.createElement('dd'); dd.textContent = String(val); dd.title = String(val);
       dl.append(dt, dd);
     });
+  }
+  function updateStats() {
+    const vt = stream && stream.getVideoTracks()[0], at = stream && stream.getAudioTracks()[0];
+    if (!vt) { fillDl($('stats'), [['Status', 'Not streaming']]); $('resText').textContent = ''; return; }
+    const v = vt.getSettings(), a = at ? at.getSettings() : null;
+    const w = video.videoWidth || v.width, h = video.videoHeight || v.height;
+    fillDl($('stats'), [
+      ['Device', vt.label || '—'],
+      ['Resolution', w && h ? `${w}×${h}` : '—'],
+      ['Frame rate', v.frameRate ? Math.round(v.frameRate) + ' fps' : '—'],
+      ['Audio', at ? (at.label || 'On') : 'Off'],
+      ['Sample rate', a && a.sampleRate ? (a.sampleRate / 1000) + ' kHz' : '—'],
+      ['Channels', (a && a.channelCount) || '—']
+    ]);
     $('resText').textContent = w && h ? `${w}×${h}${v.frameRate ? ' · ' + Math.round(v.frameRate) + 'fps' : ''}` : '';
   }
 
@@ -796,16 +828,17 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
     if (!prefs.autoHide || overToolbar || video.paused || isOpen()) return;
     idleTimer = setTimeout(() => viewer.classList.add('idle'), 2500);
   }
-  ['pointermove', 'pointerdown', 'touchstart'].forEach(ev => viewer.addEventListener(ev, poke, { passive: true }));
+  ['pointermove', 'pointerdown'].forEach(ev => viewer.addEventListener(ev, poke, { passive: true }));
 
   /* ---------------- Sheet & dialog ---------------- */
   const overlay = $('overlay'), sheet = $('sheet'), dialog = $('dialog');
   let lastFocus = null;
+  const isOpen = () => sheet.classList.contains('open') || dialog.classList.contains('open');
   function open(el) {
     closeAll(); lastFocus = document.activeElement;
     overlay.classList.add('open'); el.classList.add('open');
-    if (el === sheet) updateStats();
-    setTimeout(() => el.querySelector('[data-close]')?.focus(), 50);
+    if (el === sheet) { updateStats(); updateAppStats(); }
+    setTimeout(() => { const c = el.querySelector('[data-close]'); if (c) c.focus(); }, 50);
     poke();
   }
   function closeAll() {
@@ -814,7 +847,6 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
     if (was && lastFocus && lastFocus.focus) lastFocus.focus();
     poke();
   }
-  const isOpen = () => sheet.classList.contains('open') || dialog.classList.contains('open');
   overlay.addEventListener('click', closeAll);
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeAll));
   $('btnSettings').addEventListener('click', () => open(sheet));
@@ -851,7 +883,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
 
   /* ---------------- Device permission / refresh ---------------- */
   async function grantAndList() {
-    if (!md?.getUserMedia) return;
+    if (!md || !md.getUserMedia) return;
     try {
       const tmp = await md.getUserMedia({ video: true, audio: true }).catch(() => md.getUserMedia({ video: true }));
       tmp.getTracks().forEach(t => t.stop());
@@ -865,12 +897,89 @@ kbd { display: inline-flex; align-items: center; justify-content: center; min-wi
     if (!hasLabels) await grantAndList();
     toast('Devices refreshed');
   });
-  md?.addEventListener?.('devicechange', () => { listDevices(); toast('Devices changed', 'A device was connected or removed.'); });
+  if (md && md.addEventListener) md.addEventListener('devicechange', () => { listDevices(); toast('Devices changed', 'A device was connected or removed.'); });
+
+  /* ============================================================
+     PWA: offline cache, install prompt, update flow
+     ============================================================ */
+  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+  let offlineReady = false, deferredPrompt = null;
+
+  function updateNetBadge() {
+    const badge = $('netBadge');
+    if (!('serviceWorker' in navigator) || location.protocol === 'file:') { badge.hidden = true; return; }
+    badge.hidden = false;
+    const online = navigator.onLine;
+    $('netDot').className = 'dot ' + (offlineReady ? 'ok' : 'off');
+    $('netText').textContent = !online ? (offlineReady ? 'Offline' : 'Offline (not cached)') : (offlineReady ? 'Offline ready' : 'Caching…');
+    badge.title = offlineReady ? 'App is cached and will open without a connection.' : 'App files are still being cached.';
+  }
+  function updateAppStats() {
+    fillDl($('appStats'), [
+      ['Version', APP_VERSION],
+      ['Mode', isStandalone() ? 'Installed app' : 'Browser tab'],
+      ['Offline', offlineReady ? 'Ready' : ('serviceWorker' in navigator && location.protocol !== 'file:' ? 'Not yet cached' : 'Unavailable')],
+      ['Connection', navigator.onLine ? 'Online' : 'Offline']
+    ]);
+  }
+  window.addEventListener('online', updateNetBadge);
+  window.addEventListener('offline', updateNetBadge);
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (!isStandalone()) $('btnInstall').hidden = false;
+  });
+  $('btnInstall').addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    $('btnInstall').hidden = true;
+    deferredPrompt.prompt();
+    try { await deferredPrompt.userChoice; } catch (_) {}
+    deferredPrompt = null;
+  });
+  window.addEventListener('appinstalled', () => {
+    $('btnInstall').hidden = true; deferredPrompt = null;
+    toast('App installed', 'Launch Capture Viewer from your apps — it works offline.', 'success');
+  });
+
+  function registerSW() {
+    if (!('serviceWorker' in navigator)) return;
+    if (location.protocol === 'file:') return; // service workers need http(s)
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return;
+      refreshing = true;
+      // Avoid yanking an active capture session; reload once stopped
+      if (stream) { toast('Update ready', 'Restart the app to apply it.'); return; }
+      location.reload();
+    });
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      const promptUpdate = (worker) => {
+        toast('Update available', 'A new version has been downloaded.', 'info',
+          { label: 'Reload', onClick: () => worker.postMessage({ type: 'SKIP_WAITING' }) }, 0);
+      };
+      if (reg.waiting && navigator.serviceWorker.controller) promptUpdate(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing; if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state !== 'installed') return;
+          if (navigator.serviceWorker.controller) promptUpdate(nw);
+          else { offlineReady = true; updateNetBadge(); toast('Ready to work offline', 'Capture Viewer is cached on this device.', 'success'); }
+        });
+      });
+      // Check for new versions whenever we're online and the app regains focus
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && navigator.onLine) reg.update().catch(() => {}); });
+    }).catch(() => { updateNetBadge(); });
+    navigator.serviceWorker.ready.then(() => { offlineReady = true; updateNetBadge(); });
+  }
 
   /* ---------------- Init ---------------- */
-  applyTheme(); applyFit(); applyAudio(); updateStats();
-  if (!md?.getUserMedia) { $('supportAlert').hidden = false; $('btnStart').disabled = true; }
-  else listDevices();
+  applyTheme(); applyFit(); applyAudio(); updateStats(); updateNetBadge();
+  if (!md || !md.getUserMedia) {
+    $('supportAlert').hidden = false; $('btnStart').disabled = true;
+    if (!window.isSecureContext) $('supportDesc').textContent = 'Camera access needs a secure context. Serve this app over HTTPS or from localhost.';
+  } else listDevices();
+  registerSW();
 })();
 </script>
 </body>
