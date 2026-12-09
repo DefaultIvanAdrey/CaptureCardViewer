@@ -1,104 +1,877 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#1d2021" id="themeColorMeta" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Capture Viewer" />
-    <title>Capture Viewer · 16:9</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<title>Capture Viewer</title>
+<style>
+/* ============================================================
+   shadcn/ui design tokens (neutral / zinc) — light & dark
+   ============================================================ */
+:root {
+  --background: 0 0% 100%;
+  --foreground: 240 10% 3.9%;
+  --card: 0 0% 100%;
+  --card-foreground: 240 10% 3.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 10% 3.9%;
+  --primary: 240 5.9% 10%;
+  --primary-foreground: 0 0% 98%;
+  --secondary: 240 4.8% 95.9%;
+  --secondary-foreground: 240 5.9% 10%;
+  --muted: 240 4.8% 95.9%;
+  --muted-foreground: 240 3.8% 46.1%;
+  --accent: 240 4.8% 95.9%;
+  --accent-foreground: 240 5.9% 10%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 240 5.9% 90%;
+  --input: 240 5.9% 90%;
+  --ring: 240 10% 3.9%;
+  --radius: 0.5rem;
+  --live: 0 72% 51%;
+  --success: 142 71% 45%;
+}
+[data-theme="dark"] {
+  --background: 240 10% 3.9%;
+  --foreground: 0 0% 98%;
+  --card: 240 10% 3.9%;
+  --card-foreground: 0 0% 98%;
+  --popover: 240 10% 3.9%;
+  --popover-foreground: 0 0% 98%;
+  --primary: 0 0% 98%;
+  --primary-foreground: 240 5.9% 10%;
+  --secondary: 240 3.7% 15.9%;
+  --secondary-foreground: 0 0% 98%;
+  --muted: 240 3.7% 15.9%;
+  --muted-foreground: 240 5% 64.9%;
+  --accent: 240 3.7% 15.9%;
+  --accent-foreground: 0 0% 98%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 240 3.7% 15.9%;
+  --input: 240 3.7% 15.9%;
+  --ring: 240 4.9% 83.9%;
+}
 
-    <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+*, *::before, *::after { box-sizing: border-box; border: 0 solid hsl(var(--border)); }
+html, body { height: 100%; margin: 0; }
+body {
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+button, input, select { font: inherit; color: inherit; }
+svg.icon { width: 16px; height: 16px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@400;600;700&display=swap" />
+/* ---------- Button ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  white-space: nowrap; border-radius: calc(var(--radius) - 2px);
+  font-size: 14px; font-weight: 500; height: 36px; padding: 0 16px;
+  cursor: pointer; background: transparent; border-width: 0;
+  transition: background-color .15s, color .15s, box-shadow .15s, opacity .15s;
+  outline: none; user-select: none; position: relative;
+}
+.btn:focus-visible { box-shadow: 0 0 0 1px hsl(var(--ring)); }
+.btn:disabled { opacity: .5; pointer-events: none; }
+.btn-default { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
+.btn-default:hover { background: hsl(var(--primary) / .9); }
+.btn-destructive { background: hsl(var(--destructive)); color: hsl(var(--destructive-foreground)); }
+.btn-destructive:hover { background: hsl(var(--destructive) / .9); }
+.btn-outline { border-width: 1px; background: hsl(var(--background)); box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
+.btn-outline:hover { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
+.btn-secondary { background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); }
+.btn-secondary:hover { background: hsl(var(--secondary) / .8); }
+.btn-ghost:hover, .btn-ghost[aria-pressed="true"] { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
+.btn-sm { height: 32px; padding: 0 12px; font-size: 13px; }
+.btn-lg { height: 40px; padding: 0 32px; }
+.btn-icon { width: 36px; height: 36px; padding: 0; }
+.btn-block { width: 100%; }
 
-    <link data-trunk rel="css" href="style.css" />
-    <link data-trunk rel="icon" href="public/icon.svg" />
-    <link data-trunk rel="copy-file" href="public/manifest.webmanifest" />
-    <link data-trunk rel="copy-file" href="public/sw.js" />
-    <link data-trunk rel="copy-file" href="public/icon-192.png" />
-    <link data-trunk rel="copy-file" href="public/icon-512.png" />
-    <link data-trunk rel="copy-file" href="public/icon-maskable-512.png" />
-    <link data-trunk rel="copy-file" href="public/apple-touch-icon.png" />
-    <link data-trunk rel="rust" data-wasm-opt="z" />
+/* ---------- Tooltip (CSS) ---------- */
+[data-tip]::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%;
+  transform: translateX(-50%) translateY(4px); pointer-events: none; opacity: 0;
+  background: hsl(var(--primary)); color: hsl(var(--primary-foreground));
+  font-size: 12px; font-weight: 400; padding: 6px 12px; border-radius: calc(var(--radius) - 2px);
+  white-space: nowrap; transition: opacity .12s, transform .12s; z-index: 60;
+}
+[data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+.tip-below[data-tip]::after { bottom: auto; top: calc(100% + 8px); }
+
+/* ---------- Card ---------- */
+.card { background: hsl(var(--card)); color: hsl(var(--card-foreground)); border-width: 1px; border-radius: calc(var(--radius) + 4px); box-shadow: 0 1px 3px rgb(0 0 0 / .1); }
+.card-header { padding: 24px 24px 0; display: flex; flex-direction: column; gap: 6px; }
+.card-title { font-size: 20px; font-weight: 600; letter-spacing: -.01em; line-height: 1; margin: 0; }
+.card-desc { font-size: 14px; color: hsl(var(--muted-foreground)); margin: 0; }
+.card-content { padding: 24px; display: grid; gap: 16px; }
+.card-footer { padding: 0 24px 24px; display: flex; gap: 8px; }
+
+/* ---------- Form ---------- */
+.field { display: grid; gap: 8px; }
+.label { font-size: 14px; font-weight: 500; line-height: 1; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.select-wrap { position: relative; }
+.select {
+  appearance: none; -webkit-appearance: none; width: 100%; height: 36px;
+  border-width: 1px; border-color: hsl(var(--input)); border-radius: calc(var(--radius) - 2px);
+  background: transparent; padding: 0 32px 0 12px; font-size: 14px; cursor: pointer;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .05); outline: none; text-overflow: ellipsis;
+}
+.select:focus-visible { box-shadow: 0 0 0 1px hsl(var(--ring)); }
+.select option { background: hsl(var(--popover)); color: hsl(var(--popover-foreground)); }
+.select-wrap svg { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); opacity: .5; pointer-events: none; }
+.separator { height: 1px; background: hsl(var(--border)); width: 100%; }
+.hint { font-size: 13px; color: hsl(var(--muted-foreground)); }
+
+/* Switch */
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.switch {
+  width: 36px; height: 20px; border-radius: 999px; padding: 2px; cursor: pointer; flex-shrink: 0;
+  background: hsl(var(--input)); transition: background .15s; outline: none; border-width: 0;
+  display: inline-flex; align-items: center;
+}
+.switch:focus-visible { box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring)); }
+.switch[aria-checked="true"] { background: hsl(var(--primary)); }
+.switch span { width: 16px; height: 16px; border-radius: 999px; background: hsl(var(--background)); box-shadow: 0 1px 3px rgb(0 0 0 / .25); transition: transform .15s; }
+.switch[aria-checked="true"] span { transform: translateX(16px); }
+
+/* Slider */
+.slider { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; background: transparent; cursor: pointer; outline: none; --pct: 100%; }
+.slider::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: linear-gradient(to right, hsl(var(--primary)) var(--pct), hsl(var(--primary) / .2) var(--pct)); }
+.slider::-moz-range-track { height: 6px; border-radius: 999px; background: hsl(var(--primary) / .2); }
+.slider::-moz-range-progress { height: 6px; border-radius: 999px; background: hsl(var(--primary)); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 999px; background: hsl(var(--background)); border: 1px solid hsl(var(--primary) / .5); box-shadow: 0 1px 2px rgb(0 0 0 / .2); }
+.slider::-moz-range-thumb { width: 14px; height: 14px; border-radius: 999px; background: hsl(var(--background)); border: 1px solid hsl(var(--primary) / .5); }
+.slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px hsl(var(--ring) / .5); }
+
+/* Toggle group */
+.toggle-group { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius); background: hsl(var(--muted)); }
+.toggle-group .btn { height: 28px; padding: 0 10px; font-size: 13px; color: hsl(var(--muted-foreground)); }
+.toggle-group .btn[aria-pressed="true"] { background: hsl(var(--background)); color: hsl(var(--foreground)); box-shadow: 0 1px 2px rgb(0 0 0 / .1); }
+.toggle-group.full { display: flex; } .toggle-group.full .btn { flex: 1; }
+
+/* Badge & Kbd */
+.badge { display: inline-flex; align-items: center; gap: 6px; border-radius: calc(var(--radius) - 2px); border-width: 1px; padding: 2px 8px; font-size: 12px; font-weight: 600; line-height: 1.4; }
+.badge-secondary { background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); border-color: transparent; }
+.badge-outline { color: hsl(var(--foreground)); }
+.dot { width: 8px; height: 8px; border-radius: 999px; background: hsl(var(--live)); animation: pulse 1.6s ease-in-out infinite; }
+.dot.paused { background: hsl(var(--muted-foreground)); animation: none; }
+@keyframes pulse { 50% { opacity: .35; } }
+kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 4px; border-width: 1px; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); font: 500 11px ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+/* Alert */
+.alert { display: grid; grid-template-columns: 16px 1fr; gap: 4px 12px; border-width: 1px; border-radius: var(--radius); padding: 12px 16px; font-size: 13px; }
+.alert svg { margin-top: 2px; }
+.alert-title { font-weight: 500; line-height: 1.3; }
+.alert-desc { grid-column: 2; color: hsl(var(--muted-foreground)); }
+.alert-destructive { border-color: hsl(var(--destructive) / .5); color: hsl(0 84% 60%); }
+.alert-destructive .alert-desc { color: hsl(0 84% 60% / .9); }
+
+/* ============================================================
+   Layout
+   ============================================================ */
+#app { position: fixed; inset: 0; }
+.topbar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; z-index: 20; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.brand-mark { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.topbar .actions { display: flex; gap: 4px; }
+
+/* Setup screen */
+#setup { position: absolute; inset: 0; display: grid; place-items: center; padding: 72px 16px 24px; overflow-y: auto;
+  background-image: radial-gradient(hsl(var(--border)) 1px, transparent 1px); background-size: 22px 22px; }
+#setup .card { width: 100%; max-width: 460px; }
+.shortcut-strip { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 14px; font-size: 12px; color: hsl(var(--muted-foreground)); }
+.shortcut-strip span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Viewer */
+#viewer { position: absolute; inset: 0; background: #000; display: none; }
+#app.live #viewer { display: block; }
+#app.live #setup, #app.live .topbar { display: none; }
+#video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+#viewer.idle { cursor: none; }
+.overlay-top { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; transition: opacity .25s; }
+.overlay-top > * { pointer-events: auto; }
+.glass { background: hsl(var(--popover) / .82); color: hsl(var(--popover-foreground)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-width: 1px; }
+.toolbar {
+  position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: calc(var(--radius) + 4px);
+  box-shadow: 0 10px 30px rgb(0 0 0 / .35); transition: opacity .25s, transform .25s; max-width: calc(100% - 24px);
+}
+.toolbar .vsep { width: 1px; height: 20px; background: hsl(var(--border)); margin: 0 4px; }
+.toolbar .vol { width: 96px; padding: 0 6px; }
+#viewer.idle .toolbar { opacity: 0; transform: translateX(-50%) translateY(12px); pointer-events: none; }
+#viewer.idle .overlay-top { opacity: 0; }
+.paused-banner { position: absolute; inset: 0; display: none; place-items: center; pointer-events: none; }
+#viewer.paused .paused-banner { display: grid; }
+.paused-banner .badge { font-size: 13px; padding: 6px 12px; }
+@media (max-width: 560px) { .toolbar .vol, .toolbar .hide-sm { display: none; } }
+
+/* ---------- Sheet ---------- */
+.overlay-bg { position: fixed; inset: 0; background: rgb(0 0 0 / .8); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.overlay-bg.open { opacity: 1; pointer-events: auto; }
+.sheet { position: fixed; top: 0; right: 0; bottom: 0; width: min(400px, 100%); z-index: 50; background: hsl(var(--background)); color: hsl(var(--foreground));
+  border-left-width: 1px; box-shadow: -10px 0 30px rgb(0 0 0 / .3); transform: translateX(100%); transition: transform .3s cubic-bezier(.32,.72,0,1);
+  display: flex; flex-direction: column; visibility: hidden; }
+.sheet.open { transform: translateX(0); visibility: visible; }
+.sheet-header { padding: 24px 24px 16px; display: grid; gap: 6px; }
+.sheet-title { font-size: 18px; font-weight: 600; margin: 0; }
+.sheet-body { padding: 0 24px 24px; overflow-y: auto; display: grid; gap: 20px; align-content: start; flex: 1; }
+.sheet-close, .dialog-close { position: absolute; top: 14px; right: 14px; width: 28px; height: 28px; opacity: .7; }
+.sheet-close:hover, .dialog-close:hover { opacity: 1; }
+.section-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: hsl(var(--muted-foreground)); margin: 0; }
+.stats { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 13px; }
+.stats dt { color: hsl(var(--muted-foreground)); } .stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Dialog ---------- */
+.dialog { position: fixed; left: 50%; top: 50%; z-index: 50; width: min(440px, calc(100% - 32px)); transform: translate(-50%, -48%) scale(.96); opacity: 0; pointer-events: none; visibility: hidden;
+  background: hsl(var(--background)); color: hsl(var(--foreground)); border-width: 1px; border-radius: calc(var(--radius) + 4px); padding: 24px; box-shadow: 0 20px 50px rgb(0 0 0 / .4); transition: opacity .15s, transform .15s; }
+.dialog.open { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; visibility: visible; }
+.kbd-list { display: grid; gap: 2px; margin-top: 16px; }
+.kbd-list div { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom-width: 1px; font-size: 14px; }
+.kbd-list div:last-child { border-bottom-width: 0; }
+.kbd-list span:last-child { display: inline-flex; gap: 4px; }
+
+/* ---------- Toast (Sonner-like) ---------- */
+#toaster { position: fixed; right: 16px; bottom: 16px; z-index: 70; display: flex; flex-direction: column; gap: 8px; width: min(356px, calc(100% - 32px)); pointer-events: none; }
+.toast { pointer-events: auto; display: grid; grid-template-columns: 16px 1fr; gap: 2px 10px; align-items: start; padding: 14px 16px; border-radius: var(--radius); border-width: 1px;
+  background: hsl(var(--popover)); color: hsl(var(--popover-foreground)); box-shadow: 0 6px 20px rgb(0 0 0 / .2); font-size: 13px; animation: toast-in .25s ease-out; }
+.toast.out { animation: toast-out .2s ease-in forwards; }
+.toast svg { margin-top: 2px; }
+.toast .t-title { font-weight: 600; } .toast .t-desc { grid-column: 2; color: hsl(var(--muted-foreground)); }
+.toast.error svg { color: hsl(0 84% 60%); } .toast.success svg { color: hsl(var(--success)); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes toast-out { to { opacity: 0; transform: translateX(24px); } }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
 </head>
-<body data-theme="gruvbox">
+<body>
+<!-- Icon sprite (lucide-style, as used by shadcn/ui) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 3l14 9-14 9V3z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6M16 9l6 6"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+</svg>
 
-    <div id="app">
+<div id="app">
+  <!-- Top bar (setup screen) -->
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark"><svg class="icon"><use href="#i-monitor"/></svg></div>Capture Viewer</div>
+    <div class="actions">
+      <button type="button" class="btn btn-ghost btn-icon tip-below" id="btnShortcuts" data-tip="Shortcuts (?)" aria-label="Keyboard shortcuts"><svg class="icon"><use href="#i-keyboard"/></svg></button>
+      <button type="button" class="btn btn-ghost btn-icon tip-below" id="btnTheme" data-tip="Toggle theme" aria-label="Toggle theme"><svg class="icon"><use href="#i-sun"/></svg></button>
+    </div>
+  </header>
 
-        <header class="app-header">
-            <div class="logo">⬡</div>
-            <h1>Capture Viewer</h1>
-            <div class="header-right">
-                <span class="status-badge" role="status" aria-live="polite">
-                    <span class="status-dot" id="statusDot"></span>
-                    <span id="statusLabel">Ready</span>
-                    <span class="status-detail" id="statusDetail"></span>
-                </span>
-                <button class="theme-chip selected" data-t="gruvbox" type="button">Gruv</button>
-                <button class="theme-chip" data-t="charcoal" type="button">Char</button>
-            </div>
-        </header>
-
-        <div class="video-wrap" id="videoWrap">
-            <video id="vid" autoplay playsinline muted disablepictureinpicture disableremoteplayback></video>
-
-            <div id="noSignal">
-                <div class="ns-icon">📷</div>
-                <p>NO SIGNAL</p>
-            </div>
-
-            <div id="startOverlay">
-                <div class="big-icon">🎮</div>
-                <h2>Start Capture</h2>
-                <p>click anywhere or press the button</p>
-                <button class="start-btn" id="startBtn" type="button">▶&nbsp; Start</button>
-            </div>
-
-            <div id="errorToast" role="alert"></div>
+  <!-- Setup screen -->
+  <main id="setup">
+    <div>
+      <div class="card">
+        <div class="card-header">
+          <h1 class="card-title">Connect a capture card</h1>
+          <p class="card-desc">Pick your USB capture device and start a full-screen 16:9 view — perfect as an extra monitor.</p>
         </div>
+        <div class="card-content">
+          <div id="supportAlert" class="alert alert-destructive" hidden>
+            <svg class="icon"><use href="#i-alert"/></svg>
+            <div class="alert-title">Camera access unavailable</div>
+            <div class="alert-desc">This browser doesn't expose <code>mediaDevices</code>. Open the file in a modern Chromium, Firefox or Safari browser.</div>
+          </div>
 
-        <div class="controls-bar" id="controlsBar">
-            <div class="ctrl-group">
-                <label for="videoInSel" title="Video input">📹</label>
-                <select id="videoInSel"><option value="">Auto</option></select>
+          <div class="field">
+            <label class="label" for="videoSel">Video source</label>
+            <div class="select-wrap">
+              <select class="select" id="videoSel" data-kind="videoinput"></select>
+              <svg class="icon"><use href="#i-chev"/></svg>
             </div>
-
-            <div class="ctrl-group">
-                <label for="resSel" title="Resolution">📐</label>
-                <select id="resSel">
-                    <option value="3840x2160">4K (3840×2160)</option>
-                    <option value="2560x1440">1440p (2560×1440)</option>
-                    <option value="1920x1080" selected>1080p</option>
-                    <option value="1280x720">720p</option>
-                    <option value="854x480">480p</option>
-                    <option value="2560x1600">2560×1600</option>
-                    <option value="1920x1200">1920×1200</option>
-                    <option value="1680x1050">1680×1050</option>
-                    <option value="1440x900">1440×900</option>
-                    <option value="1280x800">1280×800</option>
+          </div>
+          <div class="field">
+            <label class="label" for="audioSel">Audio source</label>
+            <div class="select-wrap">
+              <select class="select" id="audioSel" data-kind="audioinput"></select>
+              <svg class="icon"><use href="#i-chev"/></svg>
+            </div>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label class="label" for="resSel">Resolution</label>
+              <div class="select-wrap">
+                <select class="select" id="resSel">
+                  <option value="auto">Auto (1080p)</option>
+                  <option value="1280x720">720p</option>
+                  <option value="1920x1080">1080p</option>
+                  <option value="2560x1440">1440p</option>
+                  <option value="3840x2160">4K</option>
                 </select>
+                <svg class="icon"><use href="#i-chev"/></svg>
+              </div>
             </div>
-
-            <div class="ctrl-group actions">
-                <button class="btn primary" id="restartBtn" type="button" title="Restart capture">↻</button>
-                <button class="btn fs-btn" id="fsBtn" type="button" title="Fullscreen (F)">⛶</button>
+            <div class="field">
+              <label class="label" for="fpsSel">Frame rate</label>
+              <div class="select-wrap">
+                <select class="select" id="fpsSel">
+                  <option value="60">60 fps</option>
+                  <option value="30">30 fps</option>
+                  <option value="120">120 fps</option>
+                </select>
+                <svg class="icon"><use href="#i-chev"/></svg>
+              </div>
             </div>
+          </div>
+          <div class="separator"></div>
+          <div class="switch-row">
+            <div class="field" style="gap:4px">
+              <span class="label" id="lblAudio">Pass-through audio</span>
+              <span class="hint">Raw audio — no echo cancel or noise suppression.</span>
+            </div>
+            <button type="button" class="switch" role="switch" id="audioSwitch" aria-checked="true" aria-labelledby="lblAudio"><span></span></button>
+          </div>
         </div>
+        <div class="card-footer">
+          <button type="button" class="btn btn-outline btn-icon" id="btnRefresh" data-tip="Refresh devices" aria-label="Refresh devices"><svg class="icon"><use href="#i-refresh"/></svg></button>
+          <button type="button" class="btn btn-default" id="btnStart" style="flex:1"><svg class="icon"><use href="#i-play"/></svg>Start viewing</button>
+        </div>
+      </div>
+      <div class="shortcut-strip">
+        <span><kbd>Enter</kbd> start</span>
+        <span><kbd>F</kbd> fullscreen</span>
+        <span><kbd>Space</kbd> pause</span>
+        <span><kbd>M</kbd> mute</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Viewer -->
+  <section id="viewer" aria-label="Capture output">
+    <video id="video" playsinline autoplay></video>
+    <div class="paused-banner"><span class="badge glass"><svg class="icon"><use href="#i-pause"/></svg>Paused — press Space to resume</span></div>
+
+    <div class="overlay-top">
+      <span class="badge glass" id="liveBadge"><span class="dot" id="liveDot"></span><span id="liveText">LIVE</span><span id="resText" style="font-weight:500;color:hsl(var(--muted-foreground))"></span></span>
     </div>
 
-    <div id="pwaToast">
-        <span>Install as app?</span>
-        <div class="toast-btns">
-            <button class="btn primary" id="pwaInstallConfirm" type="button">Install</button>
-            <button class="btn" id="pwaInstallDismiss" type="button">Later</button>
-        </div>
+    <div class="toolbar glass" id="toolbar" role="toolbar" aria-label="Viewer controls">
+      <button type="button" class="btn btn-ghost btn-icon" id="btnPause" data-tip="Pause (Space)" aria-label="Pause"><svg class="icon"><use href="#i-pause"/></svg></button>
+      <button type="button" class="btn btn-ghost btn-icon" id="btnMute" data-tip="Mute (M)" aria-label="Mute"><svg class="icon"><use href="#i-vol"/></svg></button>
+      <div class="vol"><input type="range" class="slider" id="volSlider" min="0" max="100" value="100" aria-label="Volume" /></div>
+      <div class="vsep hide-sm"></div>
+      <div class="toggle-group hide-sm" role="group" aria-label="Video fit" id="fitGroupBar">
+        <button type="button" class="btn" data-fit="contain" aria-pressed="true">Fit</button>
+        <button type="button" class="btn" data-fit="cover" aria-pressed="false">Fill</button>
+        <button type="button" class="btn" data-fit="fill" aria-pressed="false">Stretch</button>
+      </div>
+      <div class="vsep"></div>
+      <button type="button" class="btn btn-ghost btn-icon" id="btnShot" data-tip="Screenshot (S)" aria-label="Screenshot"><svg class="icon"><use href="#i-camera"/></svg></button>
+      <button type="button" class="btn btn-ghost btn-icon" id="btnSettings" data-tip="Settings (,)" aria-label="Settings"><svg class="icon"><use href="#i-settings"/></svg></button>
+      <button type="button" class="btn btn-ghost btn-icon" id="btnFull" data-tip="Fullscreen (F)" aria-label="Fullscreen"><svg class="icon"><use href="#i-max"/></svg></button>
+      <div class="vsep"></div>
+      <button type="button" class="btn btn-destructive btn-sm" id="btnStop" data-tip="Stop (Esc)"><svg class="icon"><use href="#i-stop"/></svg><span class="hide-sm">Stop</span></button>
     </div>
+  </section>
+</div>
 
+<!-- Settings Sheet -->
+<div class="overlay-bg" id="overlay"></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <button type="button" class="btn btn-ghost btn-icon sheet-close" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+  <div class="sheet-header">
+    <h2 class="sheet-title" id="sheetTitle">Viewer settings</h2>
+    <p class="card-desc">Changes to the source restart the stream automatically.</p>
+  </div>
+  <div class="sheet-body">
+    <p class="section-title">Source</p>
+    <div class="field" style="margin-top:-12px">
+      <label class="label" for="videoSel2">Video</label>
+      <div class="select-wrap"><select class="select" id="videoSel2" data-kind="videoinput"></select><svg class="icon"><use href="#i-chev"/></svg></div>
+    </div>
+    <div class="field">
+      <label class="label" for="audioSel2">Audio</label>
+      <div class="select-wrap"><select class="select" id="audioSel2" data-kind="audioinput"></select><svg class="icon"><use href="#i-chev"/></svg></div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label class="label" for="resSel2">Resolution</label>
+        <div class="select-wrap"><select class="select" id="resSel2"></select><svg class="icon"><use href="#i-chev"/></svg></div>
+      </div>
+      <div class="field">
+        <label class="label" for="fpsSel2">Frame rate</label>
+        <div class="select-wrap"><select class="select" id="fpsSel2"></select><svg class="icon"><use href="#i-chev"/></svg></div>
+      </div>
+    </div>
+    <div class="separator"></div>
+    <p class="section-title">Display</p>
+    <div class="field" style="margin-top:-12px">
+      <span class="label">Video fit</span>
+      <div class="toggle-group full" role="group" aria-label="Video fit" id="fitGroupSheet">
+        <button type="button" class="btn" data-fit="contain" aria-pressed="true">Fit</button>
+        <button type="button" class="btn" data-fit="cover" aria-pressed="false">Fill</button>
+        <button type="button" class="btn" data-fit="fill" aria-pressed="false">Stretch</button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="label">Theme</span>
+      <div class="toggle-group full" role="group" aria-label="Theme" id="themeGroup">
+        <button type="button" class="btn" data-theme-val="light" aria-pressed="false">Light</button>
+        <button type="button" class="btn" data-theme-val="dark" aria-pressed="false">Dark</button>
+        <button type="button" class="btn" data-theme-val="system" aria-pressed="false">System</button>
+      </div>
+    </div>
+    <div class="switch-row">
+      <span class="label" id="lblHide">Auto-hide controls</span>
+      <button type="button" class="switch" role="switch" id="hideSwitch" aria-checked="true" aria-labelledby="lblHide"><span></span></button>
+    </div>
+    <div class="switch-row">
+      <span class="label" id="lblWake">Keep screen awake</span>
+      <button type="button" class="switch" role="switch" id="wakeSwitch" aria-checked="true" aria-labelledby="lblWake"><span></span></button>
+    </div>
+    <div class="separator"></div>
+    <p class="section-title">Stream info</p>
+    <dl class="stats" id="stats" style="margin-top:-12px"></dl>
+  </div>
+</aside>
+
+<!-- Shortcuts Dialog -->
+<div class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+  <button type="button" class="btn btn-ghost btn-icon dialog-close" data-close aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+  <h2 class="sheet-title" id="dlgTitle">Keyboard shortcuts</h2>
+  <p class="card-desc" style="margin-top:6px">Work anywhere outside form fields.</p>
+  <div class="kbd-list">
+    <div><span>Start viewing</span><span><kbd>Enter</kbd></span></div>
+    <div><span>Toggle fullscreen</span><span><kbd>F</kbd></span></div>
+    <div><span>Pause / resume</span><span><kbd>Space</kbd></span></div>
+    <div><span>Mute / unmute</span><span><kbd>M</kbd></span></div>
+    <div><span>Volume</span><span><kbd>↑</kbd><kbd>↓</kbd></span></div>
+    <div><span>Cycle video fit</span><span><kbd>A</kbd></span></div>
+    <div><span>Screenshot</span><span><kbd>S</kbd></span></div>
+    <div><span>Settings</span><span><kbd>,</kbd></span></div>
+    <div><span>Stop / close panel</span><span><kbd>Esc</kbd></span></div>
+  </div>
+</div>
+
+<div id="toaster" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const md = navigator.mediaDevices;
+
+  /* ---------------- State & persistence ---------------- */
+  const KEY = 'capture-viewer:v1';
+  const defaults = { video: '', audio: '', res: 'auto', fps: '60', audioOn: true, volume: 100, muted: false, fit: 'contain', theme: 'dark', autoHide: true, wake: true };
+  let prefs = { ...defaults };
+  try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (_) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (_) {} };
+
+  let stream = null, wakeLock = null, idleTimer = null, starting = false;
+  const app = $('app'), viewer = $('viewer'), video = $('video');
+
+  /* ---------------- Toasts ---------------- */
+  function toast(title, desc = '', type = 'info') {
+    const el = document.createElement('div');
+    el.className = 'toast ' + type;
+    el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+    const icon = type === 'error' ? 'i-alert' : type === 'success' ? 'i-check' : 'i-info';
+    el.innerHTML = `<svg class="icon"><use href="#${icon}"/></svg><div class="t-title"></div>${desc ? '<div class="t-desc"></div>' : ''}`;
+    el.querySelector('.t-title').textContent = title;
+    if (desc) el.querySelector('.t-desc').textContent = desc;
+    const box = $('toaster');
+    box.appendChild(el);
+    while (box.children.length > 3) box.firstChild.remove();
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 220); }, 3800);
+  }
+
+  /* ---------------- Theme ---------------- */
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  function applyTheme() {
+    const t = prefs.theme === 'system' ? (mq.matches ? 'dark' : 'light') : prefs.theme;
+    document.documentElement.dataset.theme = t;
+    $('btnTheme').querySelector('use').setAttribute('href', t === 'dark' ? '#i-sun' : '#i-moon');
+    $('themeGroup').querySelectorAll('[data-theme-val]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeVal === prefs.theme)));
+  }
+  mq.addEventListener?.('change', () => prefs.theme === 'system' && applyTheme());
+  $('btnTheme').addEventListener('click', () => {
+    prefs.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    save(); applyTheme();
+  });
+  $('themeGroup').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-theme-val]'); if (!b) return;
+    prefs.theme = b.dataset.themeVal; save(); applyTheme();
+  });
+
+  /* ---------------- Selects (kept in sync between card & sheet) ---------------- */
+  const pairs = { video: ['videoSel', 'videoSel2'], audio: ['audioSel', 'audioSel2'], res: ['resSel', 'resSel2'], fps: ['fpsSel', 'fpsSel2'] };
+  $('resSel2').innerHTML = $('resSel').innerHTML;
+  $('fpsSel2').innerHTML = $('fpsSel').innerHTML;
+
+  function setSelect(key, value) {
+    pairs[key].forEach(id => {
+      const s = $(id);
+      if ([...s.options].some(o => o.value === value)) s.value = value;
+    });
+  }
+
+  async function listDevices() {
+    if (!md?.enumerateDevices) return;
+    let devices = [];
+    try { devices = await md.enumerateDevices(); } catch (_) { return; }
+    const fill = (kind, key, noneLabel) => {
+      const list = devices.filter(d => d.kind === kind);
+      pairs[key].forEach(id => {
+        const s = $(id);
+        s.innerHTML = '';
+        if (key === 'audio') s.add(new Option(noneLabel, 'none'));
+        if (!list.length) { s.add(new Option(key === 'video' ? 'No video devices found' : 'Default microphone', '')); }
+        list.forEach((d, i) => {
+          const label = d.label || `${kind === 'videoinput' ? 'Camera' : 'Microphone'} ${i + 1} (grant access to see name)`;
+          s.add(new Option(label, d.deviceId));
+        });
+      });
+      // Restore saved pick, otherwise try to guess a capture card
+      let pick = prefs[key];
+      const ids = list.map(d => d.deviceId);
+      if (!(pick === 'none' && key === 'audio') && !ids.includes(pick)) {
+        const guess = list.find(d => /capture|usb video|hdmi|elgato|avermedia|cam link|uvc|ms2109|macrosilicon/i.test(d.label));
+        pick = guess ? guess.deviceId : (ids[0] || '');
+      }
+      setSelect(key, pick);
+    };
+    fill('videoinput', 'video');
+    fill('audioinput', 'audio', 'None (video only)');
+    const hasLabels = devices.some(d => d.label);
+    return hasLabels;
+  }
+
+  Object.entries(pairs).forEach(([key, ids]) => ids.forEach(id => {
+    $(id).addEventListener('change', (e) => {
+      prefs[key] = e.target.value; save(); setSelect(key, e.target.value);
+      if (stream) start(true);
+    });
+  }));
+  setSelect('res', prefs.res); setSelect('fps', prefs.fps);
+
+  /* ---------------- Switches ---------------- */
+  function bindSwitch(id, key, onChange) {
+    const el = $(id);
+    el.setAttribute('aria-checked', String(!!prefs[key]));
+    el.addEventListener('click', () => {
+      prefs[key] = !prefs[key]; el.setAttribute('aria-checked', String(prefs[key])); save();
+      onChange && onChange(prefs[key]);
+    });
+  }
+  bindSwitch('audioSwitch', 'audioOn', () => { if (stream) start(true); });
+  bindSwitch('hideSwitch', 'autoHide', () => poke());
+  bindSwitch('wakeSwitch', 'wake', (on) => on ? requestWake() : releaseWake());
+
+  /* ---------------- Capture lifecycle ---------------- */
+  function buildConstraints(withAudio) {
+    const [w, h] = prefs.res === 'auto' ? [1920, 1080] : prefs.res.split('x').map(Number);
+    const fps = Number(prefs.fps) || 60;
+    const v = { width: { ideal: w }, height: { ideal: h }, frameRate: { ideal: fps }, aspectRatio: { ideal: 16 / 9 } };
+    const vid = $('videoSel').value;
+    if (vid) v.deviceId = { exact: vid };
+    let a = false;
+    const aid = $('audioSel').value;
+    if (withAudio && prefs.audioOn && aid !== 'none') {
+      a = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, sampleRate: { ideal: 48000 } };
+      if (aid) a.deviceId = { exact: aid };
+    }
+    return { video: v, audio: a };
+  }
+
+  function stopTracks() {
+    if (stream) stream.getTracks().forEach(t => { t.onended = null; t.stop(); });
+    stream = null;
+  }
+
+  async function start(restart = false) {
+    if (!md?.getUserMedia) { toast('Not supported', 'This browser cannot access capture devices.', 'error'); return; }
+    if (starting) return;
+    starting = true;
+    const btn = $('btnStart'); btn.disabled = true;
+    stopTracks();
+    let s = null;
+    try {
+      s = await md.getUserMedia(buildConstraints(true));
+    } catch (err) {
+      if (prefs.audioOn && $('audioSel').value !== 'none') {
+        try { s = await md.getUserMedia(buildConstraints(false)); toast('Audio unavailable', 'Started with video only.', 'info'); } catch (err2) { err = err2; }
+      }
+      if (!s) {
+        starting = false; btn.disabled = false;
+        const msg = {
+          NotAllowedError: 'Permission was denied. Allow camera access in the address bar and try again.',
+          NotFoundError: 'No matching device. Check the cable and refresh devices.',
+          NotReadableError: 'The device is busy — close OBS or other apps using it.',
+          OverconstrainedError: 'The device rejected these settings. Try a lower resolution or frame rate.'
+        }[err && err.name] || (err && err.message) || 'Unknown error';
+        toast('Could not start capture', msg, 'error');
+        if (restart) exitViewer();
+        return;
+      }
+    }
+    stream = s;
+    stream.getVideoTracks().forEach(t => t.onended = () => { toast('Device disconnected', 'The capture source was unplugged or stopped.', 'error'); stop(); });
+    video.srcObject = stream;
+    applyAudio();
+    applyFit();
+    app.classList.add('live');
+    viewer.classList.remove('paused');
+    try { await video.play(); } catch (_) {}
+    updatePauseUI(); updateStats();
+    await listDevices();
+    // Store the actual device chosen (useful when Auto-picked)
+    const vt = stream.getVideoTracks()[0];
+    if (vt) { prefs.video = vt.getSettings().deviceId || prefs.video; setSelect('video', prefs.video); }
+    save();
+    if (prefs.wake) requestWake();
+    poke();
+    if (!restart) toast('Capture started', describeStream(), 'success');
+    starting = false; btn.disabled = false;
+  }
+
+  function exitViewer() {
+    app.classList.remove('live');
+    closeAll();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+
+  function stop() {
+    stopTracks();
+    video.srcObject = null;
+    releaseWake();
+    exitViewer();
+    updateStats();
+  }
+
+  function describeStream() {
+    const t = stream?.getVideoTracks()[0]; if (!t) return '';
+    const st = t.getSettings();
+    return `${st.width || '?'}×${st.height || '?'}${st.frameRate ? ' · ' + Math.round(st.frameRate) + ' fps' : ''}`;
+  }
+
+  /* ---------------- Playback controls ---------------- */
+  function togglePause() {
+    if (!stream) return;
+    if (video.paused) video.play().catch(() => {}); else video.pause();
+  }
+  function updatePauseUI() {
+    const p = video.paused && !!stream;
+    viewer.classList.toggle('paused', p);
+    $('liveDot').classList.toggle('paused', p);
+    $('liveText').textContent = p ? 'PAUSED' : 'LIVE';
+    const b = $('btnPause');
+    b.querySelector('use').setAttribute('href', p ? '#i-play' : '#i-pause');
+    b.dataset.tip = p ? 'Resume (Space)' : 'Pause (Space)';
+    b.setAttribute('aria-label', p ? 'Resume' : 'Pause');
+  }
+  video.addEventListener('play', updatePauseUI);
+  video.addEventListener('pause', () => { updatePauseUI(); poke(); });
+  video.addEventListener('resize', updateStats);
+  video.addEventListener('dblclick', toggleFullscreen);
+
+  function applyAudio() {
+    video.volume = Math.min(1, Math.max(0, prefs.volume / 100));
+    video.muted = prefs.muted || prefs.volume === 0;
+    const sl = $('volSlider');
+    sl.value = prefs.volume;
+    sl.style.setProperty('--pct', prefs.volume + '%');
+    const m = $('btnMute');
+    m.querySelector('use').setAttribute('href', video.muted ? '#i-mute' : '#i-vol');
+    m.dataset.tip = video.muted ? 'Unmute (M)' : 'Mute (M)';
+    m.setAttribute('aria-label', video.muted ? 'Unmute' : 'Mute');
+  }
+  function toggleMute() { prefs.muted = !prefs.muted; if (!prefs.muted && prefs.volume === 0) prefs.volume = 50; save(); applyAudio(); }
+  function nudgeVolume(d) { prefs.volume = Math.min(100, Math.max(0, prefs.volume + d)); prefs.muted = false; save(); applyAudio(); }
+  $('btnMute').addEventListener('click', toggleMute);
+  $('volSlider').addEventListener('input', (e) => {
+    const v = parseInt(e.target.value, 10);
+    prefs.volume = Number.isFinite(v) ? v : 100; prefs.muted = false; save(); applyAudio();
+  });
+
+  const FITS = ['contain', 'cover', 'fill'];
+  const FIT_NAMES = { contain: 'Fit', cover: 'Fill', fill: 'Stretch' };
+  function applyFit() {
+    video.style.objectFit = prefs.fit;
+    document.querySelectorAll('[data-fit]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.fit === prefs.fit)));
+  }
+  document.querySelectorAll('[data-fit]').forEach(b => b.addEventListener('click', () => { prefs.fit = b.dataset.fit; save(); applyFit(); }));
+  function cycleFit() { prefs.fit = FITS[(FITS.indexOf(prefs.fit) + 1) % FITS.length]; save(); applyFit(); toast('Video fit: ' + FIT_NAMES[prefs.fit]); }
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else (app.requestFullscreen ? app.requestFullscreen() : Promise.reject()).catch(() => toast('Fullscreen unavailable', '', 'error'));
+  }
+  document.addEventListener('fullscreenchange', () => {
+    const fs = !!document.fullscreenElement;
+    const b = $('btnFull');
+    b.querySelector('use').setAttribute('href', fs ? '#i-min' : '#i-max');
+    b.dataset.tip = fs ? 'Exit fullscreen (F)' : 'Fullscreen (F)';
+  });
+  $('btnFull').addEventListener('click', toggleFullscreen);
+  $('btnPause').addEventListener('click', togglePause);
+  $('btnStop').addEventListener('click', () => { stop(); toast('Capture stopped'); });
+  $('btnStart').addEventListener('click', () => start());
+
+  function screenshot() {
+    if (!stream || !video.videoWidth) return;
+    const c = document.createElement('canvas');
+    c.width = video.videoWidth; c.height = video.videoHeight;
+    c.getContext('2d').drawImage(video, 0, 0);
+    c.toBlob((blob) => {
+      if (!blob) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'capture-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.png';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      toast('Screenshot saved', `${c.width}×${c.height} PNG`, 'success');
+    }, 'image/png');
+  }
+  $('btnShot').addEventListener('click', screenshot);
+
+  /* ---------------- Stats ---------------- */
+  function updateStats() {
+    const dl = $('stats');
+    const vt = stream?.getVideoTracks()[0], at = stream?.getAudioTracks()[0];
+    if (!vt) { dl.innerHTML = '<dt>Status</dt><dd>Not streaming</dd>'; $('resText').textContent = ''; return; }
+    const v = vt.getSettings(), a = at ? at.getSettings() : null;
+    const w = video.videoWidth || v.width, h = video.videoHeight || v.height;
+    const rows = [
+      ['Device', vt.label || '—'],
+      ['Resolution', w && h ? `${w}×${h}` : '—'],
+      ['Frame rate', v.frameRate ? Math.round(v.frameRate) + ' fps' : '—'],
+      ['Audio', at ? (at.label || 'On') : 'Off'],
+      ['Sample rate', a?.sampleRate ? (a.sampleRate / 1000) + ' kHz' : '—'],
+      ['Channels', a?.channelCount || '—']
+    ];
+    dl.innerHTML = '';
+    rows.forEach(([k, val]) => {
+      const dt = document.createElement('dt'); dt.textContent = k;
+      const dd = document.createElement('dd'); dd.textContent = String(val); dd.title = String(val);
+      dl.append(dt, dd);
+    });
+    $('resText').textContent = w && h ? `${w}×${h}${v.frameRate ? ' · ' + Math.round(v.frameRate) + 'fps' : ''}` : '';
+  }
+
+  /* ---------------- Wake lock ---------------- */
+  async function requestWake() {
+    if (!prefs.wake || !stream || !('wakeLock' in navigator) || wakeLock) return;
+    try { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } catch (_) {}
+  }
+  function releaseWake() { if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWake(); });
+
+  /* ---------------- Auto-hide controls ---------------- */
+  let overToolbar = false;
+  $('toolbar').addEventListener('pointerenter', () => { overToolbar = true; poke(); });
+  $('toolbar').addEventListener('pointerleave', () => { overToolbar = false; poke(); });
+  $('toolbar').addEventListener('focusin', () => poke());
+  function poke() {
+    viewer.classList.remove('idle');
+    clearTimeout(idleTimer);
+    if (!prefs.autoHide || overToolbar || video.paused || isOpen()) return;
+    idleTimer = setTimeout(() => viewer.classList.add('idle'), 2500);
+  }
+  ['pointermove', 'pointerdown', 'touchstart'].forEach(ev => viewer.addEventListener(ev, poke, { passive: true }));
+
+  /* ---------------- Sheet & dialog ---------------- */
+  const overlay = $('overlay'), sheet = $('sheet'), dialog = $('dialog');
+  let lastFocus = null;
+  function open(el) {
+    closeAll(); lastFocus = document.activeElement;
+    overlay.classList.add('open'); el.classList.add('open');
+    if (el === sheet) updateStats();
+    setTimeout(() => el.querySelector('[data-close]')?.focus(), 50);
+    poke();
+  }
+  function closeAll() {
+    const was = isOpen();
+    [overlay, sheet, dialog].forEach(e => e.classList.remove('open'));
+    if (was && lastFocus && lastFocus.focus) lastFocus.focus();
+    poke();
+  }
+  const isOpen = () => sheet.classList.contains('open') || dialog.classList.contains('open');
+  overlay.addEventListener('click', closeAll);
+  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeAll));
+  $('btnSettings').addEventListener('click', () => open(sheet));
+  $('btnShortcuts').addEventListener('click', () => open(dialog));
+
+  /* ---------------- Keyboard shortcuts ---------------- */
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = (e.target.tagName || '').toLowerCase();
+    const inField = tag === 'select' || tag === 'input' || tag === 'textarea';
+    if (e.key === 'Escape') {
+      if (isOpen()) { e.preventDefault(); closeAll(); return; }
+      if (stream && !document.fullscreenElement) { stop(); toast('Capture stopped'); }
+      return;
+    }
+    if (inField) return;
+    const onButton = tag === 'button';
+    const live = !!stream;
+    switch (e.key) {
+      case 'Enter': if (!live && !onButton) { e.preventDefault(); start(); } break;
+      case ' ': if (live && !onButton) { e.preventDefault(); togglePause(); } break;
+      case 'f': case 'F': e.preventDefault(); toggleFullscreen(); break;
+      case 'm': case 'M': if (live) toggleMute(); break;
+      case 'a': case 'A': if (live) cycleFit(); break;
+      case 's': case 'S': if (live) screenshot(); break;
+      case ',': if (live) open(sheet); break;
+      case '?': open(dialog); break;
+      case 'ArrowUp': if (live) { e.preventDefault(); nudgeVolume(5); } break;
+      case 'ArrowDown': if (live) { e.preventDefault(); nudgeVolume(-5); } break;
+      default: return;
+    }
+    if (live) poke();
+  });
+
+  /* ---------------- Device permission / refresh ---------------- */
+  async function grantAndList() {
+    if (!md?.getUserMedia) return;
+    try {
+      const tmp = await md.getUserMedia({ video: true, audio: true }).catch(() => md.getUserMedia({ video: true }));
+      tmp.getTracks().forEach(t => t.stop());
+    } catch (_) {
+      toast('Permission needed', 'Allow camera access to list capture devices by name.', 'error');
+    }
+    await listDevices();
+  }
+  $('btnRefresh').addEventListener('click', async () => {
+    const hasLabels = await listDevices();
+    if (!hasLabels) await grantAndList();
+    toast('Devices refreshed');
+  });
+  md?.addEventListener?.('devicechange', () => { listDevices(); toast('Devices changed', 'A device was connected or removed.'); });
+
+  /* ---------------- Init ---------------- */
+  applyTheme(); applyFit(); applyAudio(); updateStats();
+  if (!md?.getUserMedia) { $('supportAlert').hidden = false; $('btnStart').disabled = true; }
+  else listDevices();
+})();
+</script>
 </body>
 </html>
