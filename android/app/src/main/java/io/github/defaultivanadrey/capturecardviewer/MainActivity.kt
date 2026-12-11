@@ -1,6 +1,7 @@
 package io.github.defaultivanadrey.capturecardviewer
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -11,12 +12,15 @@ import android.hardware.usb.UsbManager
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.MediaStore
+import android.provider.Settings
 import android.view.GestureDetector
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -66,6 +70,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
     private lateinit var btnMute: ImageButton
     private lateinit var btnFull: ImageButton
     private lateinit var btnTheme: ImageButton
+    private lateinit var btnBattery: TextView
     private lateinit var volSlider: SeekBar
     private lateinit var videoSels: List<Spinner>
     private lateinit var audioSels: List<Spinner>
@@ -74,6 +79,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
     private lateinit var audioSwitch: SwitchCompat
     private lateinit var hideSwitch: SwitchCompat
     private lateinit var wakeSwitch: SwitchCompat
+    private lateinit var refreshSwitch: SwitchCompat
     private lateinit var scrim: View
     private lateinit var sheet: View
     private lateinit var stats: TextView
@@ -83,6 +89,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
     // ------------------------------------------------------------------ state
     private lateinit var uvc: UvcController
     private lateinit var audio: AudioPassthrough
+    private lateinit var tuner: DisplayTuner
     private lateinit var audioManager: AudioManager
     private val prefs by lazy { getSharedPreferences("capture-viewer", MODE_PRIVATE) }
     private val ui = Handler(Looper.getMainLooper())
@@ -97,9 +104,13 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
     private var fullscreen = true
     private var suppressSpinners = false
 
+    // Resolution first: Auto = 1080p at the highest fps the card offers at 1080p.
     private val resPresets = listOf(
-        "auto" to "Auto (1080p)", "1280x720" to "720p", "1920x1080" to "1080p",
-        "2560x1440" to "1440p", "3840x2160" to "4K"
+        "auto" to "Auto (1080p, highest fps)",
+        "1920x1080" to "1080p",
+        "1280x720" to "720p (smoothest on USB 2.0)",
+        "2560x1440" to "1440p",
+        "3840x2160" to "4K"
     )
 
     private val hideControls = Runnable {
@@ -124,6 +135,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
 
         uvc = UvcController(this, this)
         audio = AudioPassthrough(this)
+        tuner = DisplayTuner(this)
         audioManager = getSystemService(AudioManager::class.java)
 
         wantLive = savedInstanceState?.getBoolean(S_WANT_LIVE) ?: false
@@ -133,6 +145,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
         applyFit()
         applyVolume()
         updateThemeUi()
+        updateBatteryButton()
         showSetup()
         handleUsbIntent(intent)
 
@@ -156,11 +169,17 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
         if (wantLive) startStream()
     }
 
+    override fun onResume() {
+        super.onResume()
+        updateBatteryButton()   // returning from the battery settings screen
+    }
+
     override fun onStop() {
         super.onStop()
         audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
         audio.stop()
         connecting = false
+        tuner.reset(preview.holder.surface)
         uvc.release()       // frees the USB device; wantLive restarts it on return
         showSetup()
     }
@@ -214,6 +233,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
         btnMute = findViewById(R.id.btnMute)
         btnFull = findViewById(R.id.btnFull)
         btnTheme = findViewById(R.id.btnTheme)
+        btnBattery = findViewById(R.id.btnBattery)
         volSlider = findViewById(R.id.volSlider)
         videoSels = listOf(findViewById(R.id.videoSel), findViewById(R.id.videoSel2))
         audioSels = listOf(findViewById(R.id.audioSel), findViewById(R.id.audioSel2))
@@ -222,6 +242,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
         audioSwitch = findViewById(R.id.audioSwitch)
         hideSwitch = findViewById(R.id.hideSwitch)
         wakeSwitch = findViewById(R.id.wakeSwitch)
+        refreshSwitch = findViewById(R.id.refreshSwitch)
         scrim = findViewById(R.id.scrim)
         sheet = findViewById(R.id.sheet)
         stats = findViewById(R.id.stats)
@@ -244,19 +265,22 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
     private fun capWidths() {
         val dm = resources.displayMetrics
         fun dp(v: Int) = (v * dm.density).roundToInt()
-        findViewById<View>(R.id.setupColumn).layoutParams =
-            findViewById<View>(R.id.setupColumn).layoutParams.apply { width = minOf(dp(460), dm.widthPixels - dp(32)) }
+        val column = findViewById<View>(R.id.setupColumn)
+        column.layoutParams = column.layoutParams.apply { width = minOf(dp(460), dm.widthPixels - dp(32)) }
         sheet.layoutParams = sheet.layoutParams.apply { width = minOf(dp(400), dm.widthPixels) }
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     private fun setupControls() {
         preview.holder.addCallback(object : SurfaceHolder.Callback {
-            override fun surfaceCreated(holder: SurfaceHolder) = uvc.setSurface(holder.surface)
+            override fun surfaceCreated(holder: SurfaceHolder) {
+                uvc.setSurface(holder.surface)
+                if (uvc.isStreaming) applyTuning()
+            }
             override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {}
             override fun surfaceDestroyed(holder: SurfaceHolder) = uvc.setSurface(null)
         })
 
-        // Resolution presets (setup card)
         resSel.adapter = adapter(resPresets.map { it.second })
         resSel.setSelection(resPresets.indexOfFirst { it.first == prefs.getString(K_RES, "auto") }.coerceAtLeast(0))
         resSel.onItemSelectedListener = onSelect { pos ->
@@ -297,6 +321,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
         bindSwitch(audioSwitch, K_AUDIO_ON, true) { if (uvc.isStreaming) startAudio() }
         bindSwitch(hideSwitch, K_AUTO_HIDE, true) { poke() }
         bindSwitch(wakeSwitch, K_WAKE, true) { applyWake() }
+        bindSwitch(refreshSwitch, K_MATCH_REFRESH, true) { applyTuning(); updateStats() }
 
         btnStart.setOnClickListener { startStream() }
         findViewById<View>(R.id.btnRefresh).setOnClickListener {
@@ -306,6 +331,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
         btnPause.setOnClickListener { togglePause() }
         btnMute.setOnClickListener { toggleMute() }
         btnFull.setOnClickListener { toggleFullscreen() }
+        btnBattery.setOnClickListener { requestBatteryExemption() }
         findViewById<View>(R.id.btnShot).setOnClickListener { screenshot() }
         findViewById<View>(R.id.btnSettings).setOnClickListener { openSheet() }
         findViewById<View>(R.id.btnCloseSheet).setOnClickListener { closeSheet() }
@@ -349,8 +375,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
         suppressSpinners = false
         syncSpinners()
         noCardAlert.visibility = if (devices.isEmpty()) View.VISIBLE else View.GONE
-        btnStart.isEnabled = devices.isNotEmpty()
-        btnStart.alpha = if (devices.isNotEmpty()) 1f else 0.5f
+        updateStartButton()
     }
 
     private fun refreshAudio() {
@@ -364,7 +389,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
         audioSels.forEach { it.adapter = adapter(audioOptions.map { o -> o.second }) }
         suppressSpinners = false
         syncSpinners()
-        if (uvc.isStreaming && prefs.getBoolean(K_AUDIO_ON, true) && !audio.isRunning) startAudio()
+        if (uvc.isStreaming && !uvc.isPaused && prefs.getBoolean(K_AUDIO_ON, true) && !audio.isRunning) startAudio()
     }
 
     private fun selectedDevice(): UsbDevice? {
@@ -374,8 +399,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
 
     private fun syncSpinners() {
         suppressSpinners = true
-        val d = selectedDevice()
-        val vi = devices.indexOf(d).coerceAtLeast(0)
+        val vi = devices.indexOf(selectedDevice()).coerceAtLeast(0)
         videoSels.forEach { if (it.count > vi) it.setSelection(vi, false) }
         val av = prefs.getString(K_AUDIO, "auto")
         val ai = audioOptions.indexOfFirst { it.first == av }.takeIf { it >= 0 } ?: 0
@@ -421,6 +445,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
         wantLive = false
         connecting = false
         audio.stop()
+        tuner.reset(preview.holder.surface)
         uvc.stop()
         closeSheet()
         showSetup()
@@ -436,20 +461,23 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
         showViewer()
         updatePauseUi()
         populateModes(modes, size)
-        resText.text = UvcController.label(size).replace(" MJPEG", "").replace(" YUY2", "")
+        resText.text = "${size.width}×${size.height}" + (UvcController.fpsOf(size)?.let { " · $it fps" } ?: "")
         startAudio()
         applyWake()
+        applyTuning()
         poke()
         if (!announced) {
             toast("Capture started", UvcController.label(size))
             announced = true
         }
         updateStats()
+        maybeAskBattery()
     }
 
     override fun onStreamStopped() {
         audio.stop()
         connecting = false
+        tuner.reset(preview.holder.surface)
         if (!isFinishing) showSetup()
     }
 
@@ -458,6 +486,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
         connecting = false
         wantLive = false
         announced = false
+        tuner.reset(preview.holder.surface)
         closeSheet()
         showSetup()
         toast("Device disconnected", "The capture source was unplugged or stopped.")
@@ -485,6 +514,49 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
         val idx = modes.indexOfFirst { UvcController.sameMode(it, current) }.coerceAtLeast(0)
         modeSel.setSelection(idx, false)
         suppressSpinners = false
+    }
+
+    // ================================================================== device tuning
+
+    /** Frame rate of the current mode; assumes 60 if the card doesn't report it. */
+    private fun streamFps(): Float = currentSize?.let { UvcController.fpsOf(it) }?.toFloat() ?: 60f
+
+    private fun applyTuning() {
+        val surface = preview.holder.surface
+        if (uvc.isStreaming && prefs.getBoolean(K_MATCH_REFRESH, true)) tuner.apply(surface, streamFps())
+        else tuner.reset(surface)
+        ui.postDelayed({ updateStats() }, 500)   // refresh rate switch takes a moment
+    }
+
+    private fun isBatteryUnrestricted(): Boolean =
+        getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) == true
+
+    private fun updateBatteryButton() {
+        val ok = isBatteryUnrestricted()
+        btnBattery.text = if (ok) "Battery: unrestricted ✓" else getString(R.string.battery_btn)
+        btnBattery.isEnabled = !ok
+        btnBattery.alpha = if (ok) 0.6f else 1f
+    }
+
+    /** Ask once, after the first successful stream, so HiOS doesn't throttle playback. */
+    private fun maybeAskBattery() {
+        if (prefs.getBoolean(K_BATTERY_ASKED, false) || isBatteryUnrestricted()) return
+        prefs.edit().putBoolean(K_BATTERY_ASKED, true).apply()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.battery_title)
+            .setMessage(R.string.battery_body)
+            .setPositiveButton(R.string.allow) { _, _ -> requestBatteryExemption() }
+            .setNegativeButton(R.string.not_now, null)
+            .show()
+    }
+
+    @SuppressLint("BatteryLife") // sideloaded viewer app; exemption is user-confirmed
+    private fun requestBatteryExemption() {
+        val direct = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
+        val fallback = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        runCatching { startActivity(direct) }
+            .recoverCatching { startActivity(fallback) }
+            .onFailure { toast("Open Settings → Battery → Capture Viewer → Unrestricted") }
     }
 
     // ================================================================== audio
@@ -563,6 +635,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
         btnPause.setImageResource(if (p) R.drawable.ic_play else R.drawable.ic_pause)
         btnPause.contentDescription = if (p) "Resume" else "Pause"
         liveDot.animate().cancel()
+        liveDot.alpha = 1f
         if (!p) pulse()
     }
 
@@ -705,6 +778,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
     private fun openSheet() {
         updateStats()
         updateThemeUi()
+        updateBatteryButton()
         scrim.visibility = View.VISIBLE
         sheet.visibility = View.VISIBLE
         sheet.translationX = sheet.width.toFloat().takeIf { it > 0 } ?: 1000f
@@ -738,6 +812,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
             appendLine("Resolution    ${s.width}×${s.height}")
             appendLine("Format        ${UvcController.formatName(s)}")
             appendLine("Frame rate    ${UvcController.fpsOf(s)?.let { "$it fps" } ?: "—"}")
+            appendLine("Display       ${tuner.currentRefresh.roundToInt()} Hz")
             appendLine("Audio         ${if (audio.isRunning) audio.inputName ?: "On" else "Off"}")
             appendLine("Sample rate   ${if (audio.isRunning) "${audio.sampleRate / 1000.0} kHz" else "—"}")
             append("Channels      ${if (audio.isRunning) audio.channels else "—"}")
@@ -802,7 +877,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
         Toast.makeText(this, if (desc != null) "$title\n$desc" else title, Toast.LENGTH_SHORT).show()
 
     private fun keyOf(d: UsbDevice) = "%04x:%04x".format(d.vendorId, d.productId)
-    private fun modeKey(s: Size) = "${s.width}x${s.height}:${s.type}"
+    private fun modeKey(s: Size) = "${s.width}x${s.height}:${s.type}:${UvcController.fpsOf(s) ?: 0}"
 
     companion object {
         private const val REQ_CAMERA = 1
@@ -820,5 +895,7 @@ class MainActivity : AppCompatActivity(), UvcController.Listener {
         private const val K_AUTO_HIDE = "autoHide"
         private const val K_WAKE = "wake"
         private const val K_FULLSCREEN = "fullscreen"
+        private const val K_MATCH_REFRESH = "matchRefresh"
+        private const val K_BATTERY_ASKED = "batteryAsked"
     }
 }

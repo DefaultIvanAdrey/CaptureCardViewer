@@ -13,10 +13,8 @@ import com.serenegiant.usb.Size
 
 /**
  * Talks to USB capture cards directly over USB host (libusb + libuvc via UVCAndroid),
- * the same approach Noir uses. This does NOT depend on the phone's camera HAL exposing
- * external cameras, which is why Camera2 only showed the front/rear cameras.
- *
- * All [Listener] callbacks are delivered on the main thread.
+ * the same approach Noir uses. Does NOT depend on the phone's camera HAL exposing
+ * external cameras. All [Listener] callbacks are delivered on the main thread.
  */
 class UvcController(context: Context, private val listener: Listener) {
 
@@ -226,32 +224,59 @@ class UvcController(context: Context, private val listener: Listener) {
 
         fun isMjpeg(s: Size) = s.type == FRAME_MJPEG
 
-        /** Best-effort fps read; the field name differs between UVCCamera forks. */
-        fun fpsOf(s: Size): Int? = runCatching {
-            when (val v = s.javaClass.getField("fps").get(s)) {
-                is Number -> v.toInt().takeIf { it > 0 }
-                else -> null
+        /**
+         * Highest frame rate this mode advertises. The Size class differs between UVCCamera
+         * forks, so read whichever field exists: a scalar/array/list `fps` or `frameRates`,
+         * or frame `intervals` (100 ns units → fps = 10,000,000 / interval).
+         */
+        fun fpsOf(s: Size): Int? {
+            fun numbers(v: Any?): List<Double> = when (v) {
+                is Number -> listOf(v.toDouble())
+                is FloatArray -> v.map { it.toDouble() }
+                is IntArray -> v.map { it.toDouble() }
+                is DoubleArray -> v.toList()
+                is Iterable<*> -> v.mapNotNull { (it as? Number)?.toDouble() }
+                else -> emptyList()
             }
-        }.getOrNull()
+            fun field(name: String): Any? =
+                runCatching { s.javaClass.getField(name).get(s) }.getOrNull()
+            for (name in listOf("fps", "frameRates", "fpsList")) {
+                numbers(field(name)).filter { it in 1.0..1000.0 }.maxOrNull()?.let { return it.toInt() }
+            }
+            numbers(field("intervals")).filter { it > 0 }.minOrNull()?.let { iv ->
+                val fps = 10_000_000.0 / iv
+                if (fps in 1.0..1000.0) return Math.round(fps).toInt()
+            }
+            return null
+        }
 
         fun label(s: Size): String {
             val fps = fpsOf(s)?.let { " · $it fps" } ?: ""
             return "${s.width}×${s.height} ${formatName(s)}$fps"
         }
 
+        /** Among modes at one resolution: highest fps first, then MJPEG (fast on USB 2.0). */
+        private val bestAtResolution =
+            compareByDescending<Size> { fpsOf(it) ?: -1 }.thenByDescending { isMjpeg(it) }
+
         /**
-         * Pick a mode near the requested resolution. MJPEG is preferred (Noir's advice:
-         * USB 2.0 cards need MJPEG to reach 1080p without lag).
+         * Resolution is the priority: stay at the requested resolution (1080p by default)
+         * and pick its highest-fps mode. Only fall back to a smaller resolution when the
+         * card doesn't offer the requested one. H.264 modes are skipped because the
+         * preview pipeline renders MJPEG/YUY2.
          */
         fun choose(modes: List<Size>, w: Int, h: Int): Size? {
-            if (modes.isEmpty()) return null
-            val exact = modes.filter { it.width == w && it.height == h }
-            exact.firstOrNull(::isMjpeg)?.let { return it }
-            exact.firstOrNull()?.let { return it }
+            val usable = modes.filter { it.type != FRAME_FRAME_BASED }.ifEmpty { modes }
+            if (usable.isEmpty()) return null
+            usable.filter { it.width == w && it.height == h }
+                .sortedWith(bestAtResolution).firstOrNull()?.let { return it }
             val area = w.toLong() * h
-            val under = modes.filter { it.width.toLong() * it.height <= area }
-                .sortedWith(compareByDescending<Size> { it.width.toLong() * it.height }.thenByDescending { isMjpeg(it) })
-            return under.firstOrNull() ?: modes.minByOrNull { it.width.toLong() * it.height }
+            val under = usable.filter { it.width.toLong() * it.height <= area }
+            val pool = under.ifEmpty { usable }
+            val bestArea = if (under.isNotEmpty()) pool.maxOf { it.width.toLong() * it.height }
+                           else pool.minOf { it.width.toLong() * it.height }
+            return pool.filter { it.width.toLong() * it.height == bestArea }
+                .sortedWith(bestAtResolution).firstOrNull()
         }
     }
 }

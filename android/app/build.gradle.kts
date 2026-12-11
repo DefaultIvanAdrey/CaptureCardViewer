@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.defaultivanadrey.capturecardviewer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0.0"
+        versionCode = 3
+        versionName = "2.1.0"
         // Native UVC libs ship for these ABIs; arm64 covers almost every modern phone.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
@@ -34,15 +34,13 @@ android {
     kotlinOptions { jvmTarget = "17" }
 
     packaging {
-        // libuvc/libusb .so files are prebuilt; keep them uncompressed-compatible on old installers
         jniLibs { useLegacyPackaging = true }
     }
 }
 
 dependencies {
-    // Userspace UVC driver (libusb + libuvc) — talks to the capture card over USB host
-    // directly, the same approach Noir uses, so it works on phones whose camera HAL
-    // does NOT expose external cameras.
+    // Userspace UVC driver (libusb + libuvc): talks to the capture card over USB host
+    // directly, like Noir, so it works on phones whose camera HAL hides external cameras.
     implementation("com.herohan:UVCAndroid:1.0.13")
     implementation("androidx.appcompat:appcompat:1.7.0")
 }

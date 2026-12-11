@@ -39,10 +39,6 @@ class AudioPassthrough(context: Context) {
         runCatching { track?.setVolume(gain) }
     }
 
-    /**
-     * @param preferredId AudioDeviceInfo id, or null to auto-pick (matching [cardName] if possible).
-     * @return false if no usable USB input exists.
-     */
     @SuppressLint("MissingPermission") // caller checks RECORD_AUDIO
     fun start(preferredId: Int?, cardName: String?): Boolean {
         stop()
@@ -63,9 +59,7 @@ class AudioPassthrough(context: Context) {
         val minOut = AudioTrack.getMinBufferSize(rate, chOut, enc)
         if (minIn <= 0 || minOut <= 0) return false
 
-        val source = if (android.os.Build.VERSION.SDK_INT >= 24) MediaRecorder.AudioSource.UNPROCESSED
-                     else MediaRecorder.AudioSource.MIC
-        val record = runCatching { AudioRecord(source, rate, chIn, enc, minIn * 2) }
+        val record = runCatching { AudioRecord(MediaRecorder.AudioSource.UNPROCESSED, rate, chIn, enc, minIn * 2) }
             .recoverCatching { AudioRecord(MediaRecorder.AudioSource.MIC, rate, chIn, enc, minIn * 2) }
             .getOrNull() ?: return false
         record.setPreferredDevice(input)
