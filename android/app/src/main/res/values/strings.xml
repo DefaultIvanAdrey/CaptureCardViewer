@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Capture Viewer</string>
+    <string name="setup_title">Connect a capture card</string>
+    <string name="setup_desc">Plug a UVC capture card into this device\'s USB-C port and start a full-screen 16:9 view — perfect as an extra monitor.</string>
+    <string name="video_source">Video source</string>
+    <string name="audio_source">Audio source</string>
+    <string name="resolution">Resolution</string>
+    <string name="passthrough">Pass-through audio</string>
+    <string name="passthrough_hint">Plays the card\'s USB audio input. Never uses the phone mic.</string>
+    <string name="start_viewing">Start viewing</string>
+    <string name="shortcut_strip">Enter start   ·   F fullscreen   ·   Space pause   ·   M mute</string>
+    <string name="no_card">No capture card detected</string>
+    <string name="no_card_desc">Connect a UVC capture card (USB-C or via an OTG adapter). USB-C hubs and HDMI adapters are not capture cards.</string>
+    <string name="settings_title">Viewer settings</string>
+    <string name="settings_desc">Changes to the source restart the stream automatically.</string>
+    <string name="source">Source</string>
+    <string name="display">Display</string>
+    <string name="video_mode">Video mode</string>
+    <string name="video_fit">Video fit</string>
+    <string name="theme">Theme</string>
+    <string name="auto_hide">Auto-hide controls</string>
+    <string name="keep_awake">Keep screen awake</string>
+    <string name="stream_info">Stream info</string>
+    <string name="fit">Fit</string>
+    <string name="fill">Fill</string>
+    <string name="stretch">Stretch</string>
+    <string name="light">Light</string>
+    <string name="dark">Dark</string>
+    <string name="system">System</string>
+    <string name="paused_banner">Paused — press Space to resume</string>
+    <string name="stop">Stop</string>
+    <string name="shortcuts">Keyboard shortcuts</string>
+    <string name="shortcuts_body">Enter — Start viewing\nF — Toggle fullscreen\nSpace — Pause / resume\nM — Mute / unmute\n↑ / ↓ — Volume ±5%\nA — Cycle video fit\nS — Screenshot\n, — Settings\n? — Shortcuts\nEsc — Close panel, or stop capture</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Composite devices with Interface Association (most HDMI capture cards) -->
+    <usb-device class="239" subclass="2" />
+    <!-- Plain video-class devices -->
+    <usb-device class="14" />
+</resources>

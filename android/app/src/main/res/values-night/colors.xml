@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- shadcn/ui zinc tokens — dark (mirrors index.html [data-theme="dark"]) -->
+<resources>
+    <color name="background">#09090B</color>
+    <color name="foreground">#FAFAFA</color>
+    <color name="card">#09090B</color>
+    <color name="muted">#27272A</color>
+    <color name="muted_foreground">#A1A1AA</color>
+    <color name="border">#27272A</color>
+    <color name="input">#27272A</color>
+    <color name="primary">#FAFAFA</color>
+    <color name="primary_foreground">#18181B</color>
+    <color name="destructive">#7F1D1D</color>
+    <color name="destructive_foreground">#FAFAFA</color>
+    <color name="destructive_text">#EF4444</color>
+    <color name="glass">#D109090B</color>
+    <color name="scrim">#CC000000</color>
+    <color name="live">#DC2626</color>
+</resources>
